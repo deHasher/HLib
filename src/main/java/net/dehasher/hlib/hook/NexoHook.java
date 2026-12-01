@@ -109,28 +109,28 @@ public class NexoHook {
 		return cleanItemId.isEmpty() ? null : cleanItemId;
 	}
 
-	public static @Nullable String filterGlyphs(String text) {
+	public static String filterGlyphs(String text) {
 		return filterGlyphs(text, Set.of());
 	}
 
-	public static @Nullable String filterGlyphs(String text, List<String> allowedGlyphPermissions) {
+	public static String filterGlyphs(String text, List<String> allowedGlyphPermissions) {
 		return filterGlyphs(text, Set.copyOf(allowedGlyphPermissions));
 	}
 
-	public static @Nullable String filterGlyphs(String text, Set<String> allowedGlyphPermissions) {
+	public static String filterGlyphs(String text, Set<String> allowedGlyphPermissions) {
 		if (text == null || text.isEmpty()) return text;
 		return removeBlockedGlyphs(text, getBlockedGlyphs(allowedGlyphPermissions));
 	}
 
-	public static @Nullable List<String> filterGlyphs(List<String> lines) {
+	public static List<String> filterGlyphs(List<String> lines) {
 		return filterGlyphs(lines, Set.of());
 	}
 
-	public static @Nullable List<String> filterGlyphs(List<String> lines, List<String> allowedGlyphPermissions) {
+	public static List<String> filterGlyphs(List<String> lines, List<String> allowedGlyphPermissions) {
 		return filterGlyphs(lines, Set.copyOf(allowedGlyphPermissions));
 	}
 
-	public static @Nullable List<String> filterGlyphs(List<String> lines, Set<String> allowedGlyphPermissions) {
+	public static List<String> filterGlyphs(List<String> lines, Set<String> allowedGlyphPermissions) {
 		if (lines == null || lines.isEmpty()) return lines;
 
 		Set<Integer> blockedGlyphs = getBlockedGlyphs(allowedGlyphPermissions);
@@ -155,7 +155,7 @@ public class NexoHook {
 				.collect(Collectors.toSet());
 	}
 
-	private static @Nullable String removeBlockedGlyphs(String text, Set<Integer> blockedGlyphs) {
+	private static String removeBlockedGlyphs(String text, Set<Integer> blockedGlyphs) {
 		if (text == null || text.isEmpty() || blockedGlyphs.isEmpty()) return text;
 		if (text.codePoints().noneMatch(blockedGlyphs::contains)) return text;
 
