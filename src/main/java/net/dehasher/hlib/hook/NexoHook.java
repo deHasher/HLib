@@ -10,6 +10,8 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class NexoHook {
 	public static NexoPlugin getPlugin() {
@@ -99,5 +101,24 @@ public class NexoHook {
 		if (itemId == null) return null;
 		int index = itemId.lastIndexOf(":");
 		return (index >= 0 ? itemId.substring(index + 1) : itemId).trim();
+	}
+
+	public static String filterGlyphs(String text) {
+		return filterGlyphs(text, Set.of());
+	}
+
+	public static String filterGlyphs(String text, Set<String> allowedGlyphPermissions) {
+		if (text == null || text.isEmpty()) return text;
+		Set<Integer> blockedGlyphs = getPlugin().fontManager().glyphs().stream()
+				.filter(glyph -> !allowedGlyphPermissions.contains(glyph.getPermission()))
+				.flatMap(glyph -> glyph.getUnicodes().stream())
+				.flatMapToInt(String::codePoints)
+				.boxed()
+				.collect(Collectors.toSet());
+		if (blockedGlyphs.isEmpty()) return text;
+		return text.codePoints()
+				.filter(codePoint -> !blockedGlyphs.contains(codePoint))
+				.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+				.toString();
 	}
 }
