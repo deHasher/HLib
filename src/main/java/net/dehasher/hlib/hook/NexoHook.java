@@ -146,6 +146,39 @@ public class NexoHook {
 				.collect(Collectors.toCollection(ArrayList::new));
 	}
 
+	public static boolean hasBlockedGlyphs(String text) {
+		return hasBlockedGlyphs(text, Set.of());
+	}
+
+	public static boolean hasBlockedGlyphs(String text, List<String> allowedGlyphPermissions) {
+		return hasBlockedGlyphs(text, Set.copyOf(allowedGlyphPermissions));
+	}
+
+	public static boolean hasBlockedGlyphs(String text, Set<String> allowedGlyphPermissions) {
+		if (text == null || text.isEmpty()) return false;
+
+		Set<Integer> blockedGlyphs = getBlockedGlyphs(allowedGlyphPermissions);
+		return !blockedGlyphs.isEmpty() && text.codePoints().anyMatch(blockedGlyphs::contains);
+	}
+
+	public static boolean hasBlockedGlyphs(List<String> lines) {
+		return hasBlockedGlyphs(lines, Set.of());
+	}
+
+	public static boolean hasBlockedGlyphs(List<String> lines, List<String> allowedGlyphPermissions) {
+		return hasBlockedGlyphs(lines, Set.copyOf(allowedGlyphPermissions));
+	}
+
+	public static boolean hasBlockedGlyphs(List<String> lines, Set<String> allowedGlyphPermissions) {
+		if (lines == null || lines.isEmpty()) return false;
+
+		Set<Integer> blockedGlyphs = getBlockedGlyphs(allowedGlyphPermissions);
+		return !blockedGlyphs.isEmpty() && lines.stream()
+				.filter(Objects::nonNull)
+				.flatMapToInt(String::codePoints)
+				.anyMatch(blockedGlyphs::contains);
+	}
+
 	private static Set<Integer> getBlockedGlyphs(Set<String> allowedGlyphPermissions) {
 		return getPlugin().fontManager().glyphs().stream()
 				.filter(glyph -> !allowedGlyphPermissions.contains(glyph.getPermission()))
