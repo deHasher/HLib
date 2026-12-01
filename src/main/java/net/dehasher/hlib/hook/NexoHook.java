@@ -9,6 +9,7 @@ import net.kyori.adventure.key.Key;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -105,6 +106,10 @@ public class NexoHook {
 
 	public static String filterGlyphs(String text) {
 		return filterGlyphs(text, Set.of());
+	}
+
+	public static String filterGlyphs(String text, List<String> allowedGlyphPermissions) {
+		return filterGlyphs(text, Set.copyOf(allowedGlyphPermissions));
 	}
 
 	public static String filterGlyphs(String text, Set<String> allowedGlyphPermissions) {
