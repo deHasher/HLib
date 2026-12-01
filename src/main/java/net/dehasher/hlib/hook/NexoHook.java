@@ -9,12 +9,15 @@ import net.kyori.adventure.key.Key;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class NexoHook {
+
 	public static NexoPlugin getPlugin() {
 		return NexoPlugin.instance();
 	}
@@ -23,12 +26,12 @@ public class NexoHook {
 		return item != null && NexoItems.exists(item);
 	}
 
-	public static ItemBuilder getCustomItem(ItemStack item) {
+	public static @Nullable ItemBuilder getCustomItem(ItemStack item) {
 		if (item == null) return null;
 		return NexoItems.builderFromItem(item);
 	}
 
-	public static ItemBuilder getCustomItem(String itemId) {
+	public static @Nullable ItemBuilder getCustomItem(String itemId) {
 		String cleanItemId = cleanItemId(itemId);
 		if (cleanItemId == null) return null;
 		return NexoItems.itemFromId(cleanItemId);
@@ -38,9 +41,9 @@ public class NexoHook {
 		return getPermission(customItem) != null;
 	}
 
-	public static String getPermission(ItemBuilder customItem) {
+	public static @Nullable String getPermission(ItemBuilder customItem) {
 		ConfigurationSection config = getItemConfig(customItem);
-		return config.getString("permission");
+		return config != null ? config.getString("permission") : null;
 	}
 
 	public static boolean hasItemModel(ItemBuilder customItem) {
@@ -48,7 +51,7 @@ public class NexoHook {
 	}
 
 	public static boolean hasCustomModelData(ItemBuilder customItem) {
-		return customItem != null && customItem.getNexoMeta().getCustomModelData() != null;
+		return getCustomModelData(customItem) != null;
 	}
 
 	public static @Nullable Integer getCustomModelData(ItemBuilder customItem) {
@@ -63,67 +66,102 @@ public class NexoHook {
 		return key != null ? key.toString() : null;
 	}
 
-	public static File getItemConfigFile(ItemBuilder customItem) {
-		if (customItem == null) return null;
-		return getItemConfigFile(NexoItems.idFromItem(customItem));
+	public static @Nullable File getItemConfigFile(ItemBuilder customItem) {
+		return getItemConfigFile(getId(customItem));
 	}
 
-	public static File getItemConfigFile(String itemId) {
+	public static @Nullable File getItemConfigFile(String itemId) {
 		String cleanItemId = cleanItemId(itemId);
 		if (cleanItemId == null) return null;
-		return NexoItems.itemMap()
-				.entrySet()
-				.stream()
+
+		return NexoItems.itemMap().entrySet().stream()
 				.filter(entry -> entry.getValue().containsKey(cleanItemId))
 				.map(Map.Entry::getKey)
 				.findFirst()
 				.orElse(null);
 	}
 
-	public static ConfigurationSection getItemConfig(ItemBuilder customItem) {
-		if (customItem == null) return null;
-		return getItemConfig(NexoItems.idFromItem(customItem));
+	public static @Nullable ConfigurationSection getItemConfig(ItemBuilder customItem) {
+		return getItemConfig(getId(customItem));
 	}
 
-	public static ConfigurationSection getItemConfig(String itemId) {
-		File configFile = getItemConfigFile(itemId);
+	public static @Nullable ConfigurationSection getItemConfig(String itemId) {
+		String cleanItemId = cleanItemId(itemId);
+		if (cleanItemId == null) return null;
+
+		File configFile = getItemConfigFile(cleanItemId);
 		if (configFile == null) return null;
 
 		YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
-		return config.getConfigurationSection(itemId);
+		return config.getConfigurationSection(cleanItemId);
 	}
 
-	public static String getId(ItemBuilder customItem) {
+	public static @Nullable String getId(ItemBuilder customItem) {
 		if (customItem == null) return null;
 		return NexoItems.idFromItem(customItem);
 	}
 
-	public static String cleanItemId(String itemId) {
+	public static @Nullable String cleanItemId(String itemId) {
 		if (itemId == null) return null;
+
 		int index = itemId.lastIndexOf(":");
-		return (index >= 0 ? itemId.substring(index + 1) : itemId).trim();
+		String cleanItemId = (index >= 0 ? itemId.substring(index + 1) : itemId).trim();
+		return cleanItemId.isEmpty() ? null : cleanItemId;
 	}
 
-	public static String filterGlyphs(String text) {
+	public static @Nullable String filterGlyphs(String text) {
 		return filterGlyphs(text, Set.of());
 	}
 
-	public static String filterGlyphs(String text, List<String> allowedGlyphPermissions) {
+	public static @Nullable String filterGlyphs(String text, List<String> allowedGlyphPermissions) {
 		return filterGlyphs(text, Set.copyOf(allowedGlyphPermissions));
 	}
 
-	public static String filterGlyphs(String text, Set<String> allowedGlyphPermissions) {
+	public static @Nullable String filterGlyphs(String text, Set<String> allowedGlyphPermissions) {
 		if (text == null || text.isEmpty()) return text;
-		Set<Integer> blockedGlyphs = getPlugin().fontManager().glyphs().stream()
+		return removeBlockedGlyphs(text, getBlockedGlyphs(allowedGlyphPermissions));
+	}
+
+	public static @Nullable List<String> filterGlyphs(List<String> lines) {
+		return filterGlyphs(lines, Set.of());
+	}
+
+	public static @Nullable List<String> filterGlyphs(List<String> lines, List<String> allowedGlyphPermissions) {
+		return filterGlyphs(lines, Set.copyOf(allowedGlyphPermissions));
+	}
+
+	public static @Nullable List<String> filterGlyphs(List<String> lines, Set<String> allowedGlyphPermissions) {
+		if (lines == null || lines.isEmpty()) return lines;
+
+		Set<Integer> blockedGlyphs = getBlockedGlyphs(allowedGlyphPermissions);
+		if (blockedGlyphs.isEmpty()) return lines;
+
+		if (lines.stream()
+				.filter(Objects::nonNull)
+				.flatMapToInt(String::codePoints)
+				.noneMatch(blockedGlyphs::contains)) return lines;
+
+		return lines.stream()
+				.map(line -> removeBlockedGlyphs(line, blockedGlyphs))
+				.collect(Collectors.toCollection(ArrayList::new));
+	}
+
+	private static Set<Integer> getBlockedGlyphs(Set<String> allowedGlyphPermissions) {
+		return getPlugin().fontManager().glyphs().stream()
 				.filter(glyph -> !allowedGlyphPermissions.contains(glyph.getPermission()))
 				.flatMap(glyph -> glyph.getUnicodes().stream())
 				.flatMapToInt(String::codePoints)
 				.boxed()
 				.collect(Collectors.toSet());
-		if (blockedGlyphs.isEmpty()) return text;
+	}
+
+	private static @Nullable String removeBlockedGlyphs(String text, Set<Integer> blockedGlyphs) {
+		if (text == null || text.isEmpty() || blockedGlyphs.isEmpty()) return text;
+		if (text.codePoints().noneMatch(blockedGlyphs::contains)) return text;
+
 		return text.codePoints()
 				.filter(codePoint -> !blockedGlyphs.contains(codePoint))
-				.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+				.collect(() -> new StringBuilder(text.length()), StringBuilder::appendCodePoint, StringBuilder::append)
 				.toString();
 	}
 }
