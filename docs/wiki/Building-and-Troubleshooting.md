@@ -197,24 +197,18 @@ Workflow `build` запускает `clean shadowJar` на Temurin {{java_versio
 - `Plugin.isEnabled()` кэширует первый результат, поэтому ранняя проверка может навсегда сохранить `false`.
 - Нативные wrappers PacketEvents зависят от версии протокола; HLib не содержит собственных packet wrappers.
 
-## Автоматическое обновление README и Wiki
+## Публикация Wiki
 
-Исходники документации находятся в [docs/README.md](https://github.com/deHasher/HLib/blob/master/docs/README.md) и [docs/wiki](https://github.com/deHasher/HLib/tree/master/docs/wiki). Параметры подставляет `scripts/render-docs.py` из `gradle.properties`; Java, версия HLib, API, адреса и перечисленные версии зависимостей обновляются вместе с их свойствами. После изменения версии или шаблонов достаточно commit и push в `master`: workflow `docs` обновит README и Wiki автоматически.
-
-Для локального просмотра и проверки результата доступны необязательные команды:
+Корневой README редактируется вручную. Страницы Wiki собираются из шаблонов `docs/wiki/`. При сборке `scripts/render-docs.py` подставляет в них свойства из `gradle.properties`. [Исходники Wiki](https://github.com/deHasher/HLib/tree/master/docs/wiki) · [Свойства проекта](https://github.com/deHasher/HLib/blob/master/gradle.properties)
 
 ```bash
-python scripts/render-docs.py
 python scripts/render-docs.py --check
+python scripts/render-docs.py
 ```
 
-Первая команда обновляет корневой README и создаёт страницы в `build/wiki/`. Вторая проверяет актуальность README и корректность токенов всех шаблонов без записи файлов. Python использует только стандартную библиотеку. Несовпадение версии в README со значением `lib_version_plugin` также останавливает `--check`, даже если Java-компиляция и рендеринг шаблонов успешны.
+Первая команда проверяет шаблоны, включая имена свойств, без записи файлов. Вторая сохраняет результат в `build/wiki/`. Для запуска достаточно стандартной библиотеки Python.
 
-Workflow `docs` выполняет генерацию перед проверкой, поэтому устаревший README не вызывает ошибку CI. Неизвестный token и другие ошибки генерации по-прежнему останавливают публикацию. Проверка pull request имеет только `contents: read`, не сохраняет Git credentials и ничего не пушит.
-
-После успешной проверки push или ручного запуска из `master` задача `publish-docs` с `contents: write` получает актуальный `master`, повторно генерирует и проверяет документацию, сохраняет изменённый README отдельным коммитом на русском и публикует Wiki из тех же исходников. Обычный push защищает более новые коммиты; если ветка успела измениться, workflow заново получает её и повторяет генерацию, до пяти попыток. Неизменившийся README не создаёт коммита. Встроенный `GITHUB_TOKEN` не запускает новые push-workflow от коммита бота, поэтому отдельный токен и защита от рекурсивных запусков не нужны. [Поведение GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token).
-
-После публикации на GitHub появляется автокоммит: перед следующей работой выполните `git pull --rebase`, чтобы включить его в локальную ветку. Изменяйте страницы в `docs/wiki`: ручная правка управляемой страницы непосредственно в Wiki будет заменена следующей синхронизацией. Посторонние страницы сохраняются. [Инструкция для участников](https://github.com/deHasher/HLib/blob/master/CONTRIBUTING.md).
+Workflow `docs` проверяет шаблоны в pull request. Публикация после изменений в `master` или ручного запуска из этой ветки записывает изменённые страницы в отдельный репозиторий Wiki. Правки управляемых страниц вносите в `docs/wiki/`, чтобы они сохранялись при следующей публикации. [Инструкция для участников](https://github.com/deHasher/HLib/blob/master/CONTRIBUTING.md)
 
 ## Диагностика перед issue
 
@@ -280,7 +274,7 @@ Workflow `docs` выполняет генерацию перед проверк�
 
 Fixture использовал подставной Bukkit Server/Player, DNSController без сети, native Netty buffers/EmbeddedChannel и API PacketEvents без load/init/inject. Для classpath из производного Velocity удалены только service descriptors Kyori, требующие запущенный proxy. Отдельная JVM без Bukkit, PacketEvents и ProtocolLib успешно загрузила реальный HLib на Velocity и выполнила Tools.join, утилиты цветов и Plugin enum с `-Xverify:all`; ProxyServer подставной, constructor и lifecycle HLib не вызывались.
 
-Нагрузочный сценарий, настоящий сервер/клиент, plugin startup, рабочие БД/Redis и updater не запускались. Временный стенд `build/verification/packetevents` удалён после общей проверки потребителей по указанию владельца; сохраняемого runner для этих assertions нет. Сборочные задачи выше воспроизводят компиляцию и анализаторы. `python scripts/render-docs.py --check` проверяет шаблоны и актуальность README.
+Нагрузочный сценарий, настоящий сервер/клиент, plugin startup, рабочие БД/Redis и updater не запускались. Временный стенд `build/verification/packetevents` удалён после общей проверки потребителей по указанию владельца; сохраняемого runner для этих assertions нет. Сборочные задачи выше воспроизводят компиляцию и анализаторы. `python scripts/render-docs.py --check` проверяет шаблоны Wiki.
 
 ### Каталог плагинов и обязательность PacketEvents
 

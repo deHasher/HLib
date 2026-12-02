@@ -73,8 +73,8 @@ def render_template(path, properties):
 
 
 def main(argv=None, project_dir=PROJECT_DIR):
-	parser = argparse.ArgumentParser(description="Render README and GitHub Wiki using gradle.properties.")
-	parser.add_argument("--check", action="store_true", help="Validate templates and check README without writing files.")
+	parser = argparse.ArgumentParser(description="Render GitHub Wiki pages using gradle.properties.")
+	parser.add_argument("--check", action="store_true", help="Validate Wiki templates without writing files.")
 	parser.add_argument("--wiki-dir", type=Path, help="Wiki destination; defaults to build/wiki in the project.")
 	parser.add_argument("--property", dest="property_name", help="Print one Gradle property without rendering documentation.")
 	args = parser.parse_args(argv)
@@ -92,20 +92,18 @@ def main(argv=None, project_dir=PROJECT_DIR):
 		if not wiki_templates:
 			raise ValueError(f"No Wiki templates found in {wiki_source}")
 		wiki_destination = args.wiki_dir if args.wiki_dir is not None else project_dir / "build" / "wiki"
-		readme_path = project_dir / "README.md"
-		rendered = {readme_path: render_template(project_dir / "docs" / "README.md", properties)}
-		for template in wiki_templates:
-			rendered[wiki_destination / template.relative_to(wiki_source)] = render_template(template, properties)
+		rendered = {
+			wiki_destination / template.relative_to(wiki_source): render_template(template, properties)
+			for template in wiki_templates
+		}
 		if args.check:
-			if not readme_path.exists() or readme_path.read_text(encoding="utf-8").encode("utf-8") != rendered[readme_path]:
-				raise ValueError("README.md is out of date. Run: python scripts/render-docs.py")
-			print("Documentation templates are valid and README.md is up to date.")
+			print(f"Validated {len(rendered)} Wiki pages.")
 			return 0
 		for destination, content in rendered.items():
 			if not destination.exists() or destination.read_bytes() != content:
 				destination.parent.mkdir(parents=True, exist_ok=True)
 				destination.write_bytes(content)
-		print(f"Rendered README.md and {len(wiki_templates)} Wiki pages.")
+		print(f"Rendered {len(rendered)} Wiki pages.")
 		return 0
 	except (OSError, UnicodeError, ValueError) as error:
 		print(f"Documentation error: {error}", file=sys.stderr)

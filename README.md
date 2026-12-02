@@ -2,14 +2,11 @@
 
 [![Build](https://github.com/deHasher/HLib/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/deHasher/HLib/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/deHasher/HLib?display_name=tag)](https://github.com/deHasher/HLib/releases/latest)
-[![Java](https://img.shields.io/badge/Java-bytecode_25_%7C_build_25-ED8B00?logo=openjdk&logoColor=white)](https://github.com/deHasher/HLib/wiki/Getting-Started)
 [![GPL-3.0](https://img.shields.io/github/license/deHasher/HLib)](LICENSE)
 
 <img src="https://count.getloli.com/@:hlib?name=%3Ahlib&theme=booru-helltaker&padding=1&offset=0&align=top&scale=1&pixelated=1&darkmode=auto" alt=""/>
 
 HLib — публичная библиотека-плагин с общим API для разработки Minecraft-плагинов. Она собирает в одном JAR работу с цветами и Adventure-компонентами, планировщиком, YAML-конфигурациями, предметами, MySQL/MariaDB, Redis, популярными плагинами и PacketEvents.
-
-Текущая версия: **8.0**.
 
 Один `HLib.jar` содержит точки входа для Paper и Velocity. HLib устанавливается рядом с вашим плагином и подключается к проекту как `compileOnly`: в свой JAR библиотеку встраивать не нужно.
 
@@ -29,18 +26,9 @@ HLib — публичная библиотека-плагин с общим API 
 
 ## Требования
 
-| Компонент | Конфигурация проекта |
-|---|---|
-| Версия HLib | `8.0` |
-| Bytecode собственных классов HLib | Java `25` |
-| Сборка и CI | JDK `25` |
-| Checkstyle при полном `build` | JDK `25` |
-| Paper API при компиляции | `1.21.11-R0.1-SNAPSHOT` |
-| API в `paper-plugin.yml` | `1.21.11` |
-| Velocity annotation processor | `4.2.1-SNAPSHOT` |
-| Дополнения | Только для используемых интеграций |
+Для запуска выберите совместимые версии Java и Paper или Velocity. В Wiki приведены требования к серверу и сборке, а также версии API. Дополнительные плагины устанавливайте для тех интеграций, которые используете. [Таблица совместимости](https://github.com/deHasher/HLib/wiki/Home#поддерживаемая-основа) · [Свойства этой ревизии](gradle.properties)
 
-Минимальная серверная платформа — Paper 1.21.11 на Java 25; поддержка Bukkit/Paper ниже 1.21.11 удалена. HLib требует Java 25 и на Paper, и на Velocity. API более новых Paper можно использовать через отдельные версионные адаптеры: наличие Java нужной версии не гарантирует совместимость NMS и PacketEvents. [Требования Paper](https://docs.papermc.io/paper/getting-started/).
+Совместимость NMS и PacketEvents зависит от версии Paper. Для новых версий Paper могут потребоваться отдельные адаптеры. [Требования Paper](https://docs.papermc.io/paper/getting-started/)
 
 ## Установка
 
@@ -150,7 +138,7 @@ public final class JoinListener implements Listener {
 
 ## Сборка из исходников
 
-CI использует JDK 25. Компиляция использует toolchain JDK 25 и `--release 25`; Checkstyle запускается на JDK 25.
+Для сборки и CI используйте JDK из `java_version_build`. Целевую версию байткода задаёт `java_version_target`, версию JDK для Checkstyle — `java_version_checkstyle`. [Параметры сборки](gradle.properties)
 
 ```powershell
 .\gradlew.bat clean build
@@ -164,15 +152,7 @@ CI использует JDK 25. Компиляция использует toolch
 
 ## Обновление документации
 
-Исходники: [`docs/README.md`](docs/README.md) и [`docs/wiki/`](docs/wiki/). Версия, Java и параметры API подставляются из [`gradle.properties`](gradle.properties). После смены версии или изменения шаблонов достаточно commit и push: workflow [docs](https://github.com/deHasher/HLib/actions/workflows/docs.yml) автоматически обновит README и GitHub Wiki.
-
-Для локального просмотра результата можно выполнить:
-
-```bash
-python scripts/render-docs.py
-```
-
-Workflow проверяет результат генерации и сохраняет изменённый README отдельным коммитом на русском. После завершения публикации подтяните автокоммит через `git pull --rebase` перед следующей работой. Подробности — в [инструкции для участников](CONTRIBUTING.md).
+Редактируйте корневой README напрямую. Исходники Wiki находятся в `docs/wiki/`. После отправки изменений в `master` GitHub Actions подставляет в страницы Wiki значения из `gradle.properties` и публикует их. [Инструкция для участников](CONTRIBUTING.md)
 
 ## Лицензия
 

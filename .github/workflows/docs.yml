@@ -3,9 +3,9 @@ name: "docs"
 on:
   push:
     branches: ["master"]
-    paths: ["docs/**", "README.md", "gradle.properties", "scripts/render-docs.py", ".github/workflows/docs.yml"]
+    paths: ["docs/wiki/**", "gradle.properties", "scripts/render-docs.py", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", "README.md", "gradle.properties", "scripts/render-docs.py", ".github/workflows/docs.yml"]
+    paths: ["docs/wiki/**", "gradle.properties", "scripts/render-docs.py", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,10 +24,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: "Render and check documentation"
-        run: |
-          python3 scripts/render-docs.py
-          python3 scripts/render-docs.py --check
+      - name: "Check Wiki templates"
+        run: python3 scripts/render-docs.py --check
 
   publish-docs:
     needs: "check"
@@ -40,6 +38,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: "master"
+          persist-credentials: false
 
       - name: "Checkout Wiki"
         uses: actions/checkout@v6
@@ -48,28 +47,8 @@ jobs:
           ref: "master"
           path: ".wiki"
 
-      - name: "Update README and render Wiki"
-        shell: "bash"
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for ATTEMPT in {1..5}; do
-          	git fetch --no-tags origin master
-          	git reset --hard origin/master
-          	python3 scripts/render-docs.py --wiki-dir .wiki
-          	python3 scripts/render-docs.py --check
-          	git add -- README.md
-          	if git diff --cached --quiet; then
-          		break
-          	fi
-          	git commit -m "Автоматическое обновление README из свойств проекта."
-          	if git push origin HEAD:master; then
-          		break
-          	fi
-          	if [ "$ATTEMPT" -eq 5 ]; then
-          		exit 1
-          	fi
-          done
+      - name: "Render Wiki"
+        run: python3 scripts/render-docs.py --wiki-dir .wiki
 
       - name: "Publish Wiki"
         shell: "bash"

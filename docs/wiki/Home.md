@@ -36,6 +36,7 @@ HLib — публичная библиотека-плагин с общим API 
 | Компонент | Фактическая конфигурация версии {{lib_version_plugin}} |
 |---|---|
 | Java | собственные классы: bytecode {{java_version_target}}; сборка: JDK {{java_version_build}} |
+| Checkstyle при полном `build` | JDK {{java_version_checkstyle}} |
 | Paper compile classpath | API `{{dependency_version_bukkit}}` |
 | Paper | `paper-plugin.yml` объявляет API {{api_version_paper}} |
 | Velocity | annotation processor `{{dependency_version_velocity}}`; compile API из `libs/Velocity.jar` |
