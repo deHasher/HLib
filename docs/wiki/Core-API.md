@@ -160,18 +160,19 @@ Cooldowner.start(key, Cooldowner.Type.COMMAND, 10L);
 
 ## Предметы
 
-`ItemBuilder` — Bukkit-only API.
+`ItemBuilder.create(Material)` создаёт шаблон предмета из выбранного Bukkit-материала. Вариант `ItemBuilder.create()` начинает с `Material.STONE`. Задайте свойства цепочкой вызовов и завершите её методом `build(player)`, чтобы получить `ItemStack` с персональными подстановками в имени и описании. Для предмета без привязки к игроку используйте `build()`.
 
 ```java
-ItemStack item = new ItemBuilder()
-	.setMaterial(Material.DIAMOND)
-	.setName("&bРедкий алмаз")
-	.setLore(List.of("&7Создан через HLib"))
-	.setAmount(1)
-	.setGlowing(true)
-	.addNBT("example-item", true)
-	.build(player);
+ItemBuilder diamond = ItemBuilder.create(Material.DIAMOND)
+		.setName("&bРедкий алмаз")
+		.setLore(List.of("&7Владелец: %player_name%"))
+		.setGlowing(true)
+		.addNBT("example-item", true);
+ItemStack item = diamond.build(player);
+ItemStack bundle = ItemBuilder.create(diamond).setAmount(8).build(player);
 ```
+
+`ItemBuilder.create(diamond)` копирует настройки шаблона. В примере копия даёт стопку из восьми алмазов, а исходный шаблон по-прежнему собирает по одному. С версии 7.14 публичными точками создания служат три фабрики `create`. Перед установкой этой версии переведите плагины с прямыми вызовами конструкторов на фабрики и пересоберите их.
 
 Доступные операции:
 
@@ -189,7 +190,7 @@ NBT API версии `{{dependency_version_itemnbt}}` включён в HLib. Pl
 
 Для optional custom item предусмотрен `setMaterial("namespace:id", player, Material.EMERALD)`: если идентификатор не разрешился в ItemsAdder/Nexo или Bukkit Material, либо строка пуста, используется указанный fallback. Это относится и к Nexo ID без namespace. `null` fallback означает `STONE`; overload без явного fallback также использует `STONE`. Обычные Bukkit material names дополнительно валидируйте при чтении настройки.
 
-`hideItemFlags(true)` скрывает все доступные `ItemFlag`, включая атрибуты. `ItemBuilder` создаёт предмет и его метаданные; ограничения перемещения, использования, миров и обработки событий реализует вызывающий плагин.
+`hideItemFlags(true)` скрывает все доступные `ItemFlag`, включая атрибуты. В [инвентарном меню](Menus) можно передать builder прямо в `item` или `button`. Меню собирает предмет для своего игрока и обрабатывает действия со слотами. Правила использования предметов в игровом мире задаёт вызывающий плагин.
 
 ## Время и числа
 

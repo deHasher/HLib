@@ -58,7 +58,19 @@ public class ItemBuilder {
 	private final List<ItemFlag> itemFlags;
 	private final Map<String, String> nbt;
 
-	public ItemBuilder() {
+	public static ItemBuilder create() {
+		return new ItemBuilder();
+	}
+
+	public static ItemBuilder create(Material material) {
+		return create().setMaterial(Objects.requireNonNull(material, "material"));
+	}
+
+	public static ItemBuilder create(ItemBuilder template) {
+		return new ItemBuilder(Objects.requireNonNull(template, "template"));
+	}
+
+	private ItemBuilder() {
 		this.material           = Material.STONE;
 		this.damage             = 0;
 		this.name               = "";
@@ -85,7 +97,7 @@ public class ItemBuilder {
 		this.nbt                = new ConcurrentHashMap<>();
 	}
 
-	public ItemBuilder(ItemBuilder itemBuilder) {
+	private ItemBuilder(ItemBuilder itemBuilder) {
 		this.material = itemBuilder.material;
 		this.damage = itemBuilder.damage;
 		this.name = itemBuilder.name;

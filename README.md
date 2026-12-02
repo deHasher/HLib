@@ -9,7 +9,7 @@
 
 HLib — публичная библиотека-плагин с общим API для разработки Minecraft-плагинов. Она собирает в одном JAR работу с цветами и Adventure-компонентами, планировщиком, YAML-конфигурациями, предметами, MySQL/MariaDB, Redis, популярными плагинами и PacketEvents.
 
-Текущая версия: **7.13**.
+Текущая версия: **7.14**.
 
 Один `HLib.jar` содержит точки входа для Paper и Velocity. HLib устанавливается рядом с вашим плагином и подключается к проекту как `compileOnly`: в свой JAR библиотеку встраивать не нужно.
 
@@ -19,6 +19,7 @@ HLib — публичная библиотека-плагин с общим API 
 - Единый async-планировщик для Paper/Bukkit и Velocity, а также sync-задачи для Bukkit.
 - Типизированные YAML-конфигурации с ключами, комментариями и значениями по умолчанию.
 - Создание `ItemStack`, custom model data, item model, NBT и адаптеры ItemsAdder/Nexo.
+- Инвентарные меню Paper с кнопками из `ItemBuilder` или `ItemStack`, обработкой кликов и пагинацией.
 - Пулы MySQL/MariaDB и Redis, prepared queries, batch и generated keys.
 - Адаптеры LuckPerms, Vault, WorldGuard, WorldEdit, TAB, CMI, PlaceholderAPI и других плагинов.
 - Предварительная проверка настроенных Bukkit-команд через `HCommandPreflight` и `HCommandBukkit.canExecute` перед оплатой внешнего действия.
@@ -30,7 +31,7 @@ HLib — публичная библиотека-плагин с общим API 
 
 | Компонент | Конфигурация проекта |
 |---|---|
-| Версия HLib | `7.13` |
+| Версия HLib | `7.14` |
 | Bytecode собственных классов HLib | Java `25` |
 | Сборка и CI | JDK `25` |
 | Checkstyle при полном `build` | JDK `25` |
@@ -128,6 +129,7 @@ public final class JoinListener implements Listener {
 
 - [Быстрый старт](https://github.com/deHasher/HLib/wiki/Getting-Started)
 - [Основной API](https://github.com/deHasher/HLib/wiki/Core-API)
+- [Инвентарные меню](https://github.com/deHasher/HLib/wiki/Menus)
 - [Конфигурации](https://github.com/deHasher/HLib/wiki/Configuration)
 - [MySQL, MariaDB и Redis](https://github.com/deHasher/HLib/wiki/Databases)
 - [Интеграции](https://github.com/deHasher/HLib/wiki/Integrations)

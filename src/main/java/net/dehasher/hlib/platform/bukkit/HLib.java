@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import net.dehasher.hlib.HLibCfg;
 import net.dehasher.hlib.Informer;
+import net.dehasher.hlib.MenuListener;
 import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.Updater;
 import net.dehasher.hlib.controller.GeoIPController;
@@ -32,6 +33,13 @@ public class HLib extends JavaPlugin {
 
 		// Плагин включен.
 		Tools.setHLibEnabled(true);
+	}
+
+	@Override
+	public void onEnable() {
+		Tools.registerListener(new MenuListener(), this);
+		Tools.registerListener(new MenuListener.Early(), this);
+		Tools.registerListener(new MenuListener.Normal(), this);
 	}
 
 	@Override
