@@ -11,6 +11,8 @@ import net.dehasher.hlib.data.Plugin;
 import net.dehasher.hlib.hook.NexoHook;
 import net.dehasher.hlib.hook.PlaceholderAPIHook;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.Tag;
@@ -19,14 +21,20 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.legacy.LegacyFormat;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.translation.GlobalTranslator;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.stream.Stream;
 
 public final class Color {
 
 	private static final char SECTION_MARKER = Character.MIN_LOW_SURROGATE;
+	private static final String PLAIN_DECORATIONS = "<!bold><!italic><!underlined><!strikethrough><!obfuscated>";
 	private static final MiniMessage MINI_MESSAGE = MiniMessage.builder().emitVirtuals(false).build();
 
 	@Getter
@@ -168,7 +176,95 @@ public final class Color {
 	}
 
 	public static Component playerComponent(String text) {
-		return deserialize(PLAYER_TEXT, text);
+		String clean = stripRawPlayerPlaceholders(text, null);
+		Component component = deserialize(PLAYER_TEXT, playerMarkup(clean));
+		if (clean.indexOf('<') < 0 || clean.indexOf(':') < 0) return component;
+		BitSet removed = new BitSet();
+		stripRawPlayerPlaceholders(plain(component), removed);
+		return removed.isEmpty() ? component : removePlayerText(component, removed, new AtomicInteger());
+	}
+
+	private static Component removePlayerText(Component component, BitSet removed, AtomicInteger offset) {
+		if (component instanceof TextComponent text) {
+			String content = text.content();
+			int start = offset.getAndAdd(content.length());
+			int from = removed.nextSetBit(start);
+			if (from >= 0 && from < start + content.length()) {
+				component = text.content(retainedPlayerText(content, removed, start));
+			}
+		}
+		if (component.children().isEmpty()) return component;
+		return component.children(component.children().stream().map(child -> removePlayerText(child, removed, offset)).toList());
+	}
+
+	private static String playerMarkup(String text) {
+		if (text.indexOf('&') < 0 && text.indexOf('§') < 0 && !text.contains("{#")) return text;
+		boolean scoped = text.contains("</");
+		return CompiledPattern.PLAYER_LEGACY_FORMAT.matcher(text).replaceAll(match ->
+				Matcher.quoteReplacement(tagBoundary(text, match.start()) + playerFormat(match.group(), scoped)));
+	}
+
+	private static String tagBoundary(String text, int offset) {
+		int start = offset;
+		while (start > 0 && text.charAt(start - 1) == '\\') start--;
+		return (offset - start) % 2 == 0 ? "" : "\\";
+	}
+
+	private static String playerFormat(String token, boolean scoped) {
+		if (token.length() == 2) {
+			LegacyFormat format = Objects.requireNonNull(LegacyComponentSerializer.parseChar(Character.toLowerCase(token.charAt(1))));
+			TextColor color = format.color();
+			if (color != null) return playerColorTag(color.asHexString(), scoped);
+			if (format.decoration() != null) return "<" + format.decoration() + ">";
+			return scoped ? playerColorTag("#ffffff", true) : "<reset>";
+		}
+		if (token.charAt(0) == '{' && token.charAt(8) == '>') return playerGradient(token, scoped);
+		return playerColorTag(playerHex(token), scoped);
+	}
+
+	private static String playerColorTag(String color, boolean scoped) {
+		return scoped ? "<" + color + ">" + PLAIN_DECORATIONS : "<reset><" + color + ">";
+	}
+
+	private static String playerGradient(String token, boolean scoped) {
+		int end = token.length() - 10;
+		EnumSet<TextDecoration> decorations = EnumSet.noneOf(TextDecoration.class);
+		String body = CompiledPattern.PLAYER_LEGACY_CODE.matcher(token.substring(10, end)).replaceAll(match -> {
+			if (match.group().length() == 2) {
+				LegacyFormat format = Objects.requireNonNull(LegacyComponentSerializer.parseChar(Character.toLowerCase(match.group().charAt(1))));
+				TextDecoration decoration = format.decoration();
+				if (decoration != null) decorations.add(decoration);
+			}
+			return "";
+		});
+		if (body.isEmpty()) return "";
+		StringBuilder styles = new StringBuilder();
+		decorations.forEach(decoration -> styles.append('<').append(decoration).append('>'));
+		String lastColor = token.substring(end + 1, end + 8);
+		return (scoped ? PLAIN_DECORATIONS : "<reset>") + "<gradient:" + token.substring(1, 8) + ":" + lastColor + ">" + styles
+				+ body + tagBoundary(body, body.length()) + "</gradient>" + playerColorTag(lastColor, scoped) + styles;
+	}
+
+	private static String playerHex(String token) {
+		if (token.charAt(1) == '#') return token.substring(1, 8);
+		StringBuilder hex = new StringBuilder("#");
+		for (int index = 3; index < token.length(); index += 2) hex.append(token.charAt(index));
+		return hex.toString();
+	}
+
+	public static Color getPlayerColor(String value) {
+		if (value == null || value.isEmpty()) return null;
+		String token = value.length() == 1 ? "&" + value : value;
+		if (CompiledPattern.PLAYER_LEGACY_CODE.matches(token)) {
+			if (token.length() == 2) {
+				LegacyFormat format = Objects.requireNonNull(LegacyComponentSerializer.parseChar(Character.toLowerCase(token.charAt(1))));
+				TextColor color = format.color();
+				return color == null ? null : lookup(color.toString());
+			}
+			return get(playerHex(token));
+		}
+		Color color = lookup(value);
+		return color != null && color.getRed() != null ? color : null;
 	}
 
 	// Покрасить строку.
@@ -177,7 +273,11 @@ public final class Color {
 	}
 
 	public static Color get(String value) {
-		if (value == null) return Color.WHITE;
+		return Objects.requireNonNullElse(lookup(value), WHITE);
+	}
+
+	private static Color lookup(String value) {
+		if (value == null) return null;
 		value = value.toLowerCase();
 		if (value.startsWith("<") && value.endsWith(">")) value = value.substring(1, value.length() - 1);
 		if (value.startsWith("#")) value = value.substring(1);
@@ -189,7 +289,7 @@ public final class Color {
 		result = getAllColors().get(hex);
 		if (result != null) return result;
 		java.awt.Color color = value.length() == 6 ? getCustomColor(value) : null;
-		return color == null ? Color.WHITE : new Color(hex, color.getRGB());
+		return color == null ? null : new Color(hex, color.getRGB());
 	}
 
 	public static java.awt.Color getCustomColor(String value) {
@@ -218,6 +318,129 @@ public final class Color {
 
 	public static String serialize(Component component) {
 		return MINI_MESSAGE.serialize(component);
+	}
+
+	public static String stripPlayerPlaceholders(String input) {
+		return Objects.requireNonNullElse(cleanPlayerPlaceholders(input, null), "");
+	}
+
+	public static String[] stripPlayerPlaceholders(String[] arguments) {
+		if (Stream.of(arguments).noneMatch(argument -> argument.indexOf('<') >= 0)) return arguments;
+		StringJoiner joined = new StringJoiner(" ");
+		Stream.of(arguments).forEach(joined::add);
+		String input = joined.toString();
+		BitSet removed = new BitSet();
+		String clean = cleanPlayerPlaceholders(input, removed);
+		if (clean == null) return null;
+		if (removed.isEmpty()) return arguments;
+		if (clean.isBlank()) return null;
+		String[] result = arguments.clone();
+		int offset = 0;
+		for (int index = 0; index < arguments.length; index++) {
+			result[index] = retainedPlayerText(arguments[index], removed, offset);
+			offset += arguments[index].length() + 1;
+		}
+		return result;
+	}
+
+	private static String retainedPlayerText(String input, BitSet removed, int offset) {
+		int start = removed.nextSetBit(offset);
+		if (start < 0 || start >= offset + input.length()) return input;
+		StringBuilder result = new StringBuilder(input.length());
+		for (int index = 0; index < input.length(); index++) {
+			if (!removed.get(offset + index)) result.append(input.charAt(index));
+		}
+		return result.toString();
+	}
+
+	private static String cleanPlayerPlaceholders(String input, BitSet removed) {
+		String clean = stripRawPlayerPlaceholders(input, removed);
+		if (clean.indexOf('<') < 0 || clean.indexOf(':') < 0) return clean;
+		String visible = plain(deserialize(PLAYER_TEXT, playerMarkup(clean)));
+		BitSet hidden = new BitSet();
+		String expected = stripRawPlayerPlaceholders(visible, hidden);
+		if (hidden.isEmpty()) return clean;
+		BitSet masked = maskedPlayerRanges(clean, visible, hidden);
+		if (masked == null) return null;
+		String candidate = retainedPlayerText(clean, masked, 0);
+		if (!candidate.equals(stripRawPlayerPlaceholders(candidate, null)) || !expected.equals(plain(deserialize(PLAYER_TEXT, playerMarkup(candidate))))) return null;
+		if (removed != null) {
+			int index = 0;
+			for (int source = removed.nextClearBit(0); source < input.length(); source = removed.nextClearBit(source + 1)) {
+				if (masked.get(index++)) removed.set(source);
+			}
+		}
+		return candidate;
+	}
+
+	private static BitSet maskedPlayerRanges(String input, String visible, BitSet hidden) {
+		int[] earliest = new int[visible.length()];
+		int cursor = -1;
+		for (int index = 0; index < visible.length(); index++) {
+			cursor = input.indexOf(visible.charAt(index), cursor + 1);
+			if (cursor < 0) return null;
+			earliest[index] = cursor;
+		}
+		BitSet result = new BitSet();
+		cursor = input.length();
+		int end = -1;
+		for (int index = visible.length() - 1; index >= 0; index--) {
+			cursor = input.lastIndexOf(visible.charAt(index), cursor - 1);
+			if (!hidden.get(index)) continue;
+			if (end < 0) end = earliest[index];
+			if (index == 0 || !hidden.get(index - 1)) {
+				if (cursor < 0 || cursor > end) return null;
+				result.set(cursor, end + 1);
+				end = -1;
+			}
+		}
+		return result;
+	}
+
+	private static String stripRawPlayerPlaceholders(String input, BitSet removed) {
+		int first = input.indexOf('<');
+		if (first < 0 || input.indexOf(':', first) < 0) return input;
+		StringBuilder output = new StringBuilder(input.length()).append(input, 0, first);
+		for (int index = first; index < input.length(); index++) {
+			char current = input.charAt(index);
+			if (current == ':') {
+				int start = playerPlaceholderStart(output, "<papi");
+				if (start < 0) start = playerPlaceholderStart(output, "<placeholderapi");
+				if (start >= 0) {
+					int end = playerPlaceholderEnd(input, index + 1);
+					if (removed != null) {
+						int begin = index;
+						for (int count = output.length() - start; count > 0; count--) begin = removed.previousClearBit(begin - 1);
+						removed.set(begin, end + 1);
+					}
+					output.setLength(start);
+					index = end;
+					continue;
+				}
+			}
+			output.append(current);
+		}
+		return output.length() == input.length() ? input : output.toString();
+	}
+
+	private static int playerPlaceholderStart(StringBuilder output, String name) {
+		int start = output.length() - name.length();
+		return start >= 0 && output.charAt(start) == '<' && name.equalsIgnoreCase(output.substring(start)) ? start : -1;
+	}
+
+	private static int playerPlaceholderEnd(String input, int offset) {
+		int depth = 1;
+		char quote = 0;
+		for (int index = offset; index < input.length(); index++) {
+			char current = input.charAt(index);
+			if (quote != 0) {
+				if (current == '\\') index++;
+				else if (current == quote) quote = 0;
+			} else if (current == '\'' || current == '"') quote = current;
+			else if (current == '<') depth++;
+			else if (current == '>' && --depth == 0) return index;
+		}
+		return input.length();
 	}
 
 	public static String literal(String text) {

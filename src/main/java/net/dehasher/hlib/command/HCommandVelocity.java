@@ -49,8 +49,6 @@ public abstract class HCommandVelocity implements SimpleCommand {
 	@Override
 	public void execute(Invocation invocation) {
 		CommandSource source = invocation.source();
-		String alias = invocation.alias();
-		String[] arguments = invocation.arguments();
 
 		String key = getSourceName(source);
 		getCount().putIfAbsent(key, 0);
@@ -74,7 +72,7 @@ public abstract class HCommandVelocity implements SimpleCommand {
 			}
 		}
 
-		if (run(source, alias, arguments)) {
+		if (run(invocation)) {
 			if (getLimit() > 0) getCount().merge(key, 1, Integer::sum);
 			if (getCooldown() > 0 && !Tools.isPerm(invocation.source(), Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
 				Cooldowner.start(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND, getCooldown());
@@ -82,7 +80,11 @@ public abstract class HCommandVelocity implements SimpleCommand {
 		}
 	}
 
-
+	protected final boolean run(Invocation invocation) {
+		String[] arguments = invocation.arguments();
+		if (isPlayer(invocation.source())) arguments = Color.stripPlayerPlaceholders(arguments);
+		return arguments != null && run(invocation.source(), invocation.alias(), arguments);
+	}
 
 	protected abstract boolean run(CommandSource source, String alias, String[] arguments);
 	protected abstract List<String> tab(CommandSource source, String alias, String[] arguments);

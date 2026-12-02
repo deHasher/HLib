@@ -13,6 +13,8 @@ public enum CompiledPattern {
 	AMPERSAND_HEX_FORMAT(Pattern.compile("&#[0-9a-fA-F]{6}")),
 	MOJANG_HEX_FORMAT(Pattern.compile("&x[&0-9a-fA-F]{12}")),
 	GRADIENT_HEX_FORMAT(Pattern.compile("\\{#[0-9a-fA-F]{6}>}[^{]*\\{#[0-9a-fA-F]{6}<}")),
+	PLAYER_LEGACY_CODE(Pattern.compile(BRACKET_HEX_FORMAT.getValue().pattern() + "|(?i:[&§](?:x(?:[&§][0-9a-f]){6}|#[0-9a-f]{6}|[0-9a-fk-or]))")),
+	PLAYER_LEGACY_FORMAT(Pattern.compile(GRADIENT_HEX_FORMAT.getValue().pattern() + "|" + PLAYER_LEGACY_CODE.getValue().pattern())),
 	PLAYER(Pattern.compile("^[a-zA-Z0-9_]{3,16}$")),
 	IDENTIFIER(Pattern.compile("[a-z0-9-]{1,32}")),
 	FAWE(Pattern.compile("[a-zA-Z0-9_ /:,%]+")),
