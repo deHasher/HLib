@@ -2,10 +2,12 @@ package net.dehasher.hlib.platform.velocity;
 
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.ChannelIdentifier;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
@@ -55,6 +57,8 @@ public class HLib {
 
 	@Subscribe
 	public void onProxyInitializeEvent(ProxyInitializeEvent e) {
+		getProxy().getChannelRegistrar().register(getChannelIdentifier());
+
 		// Проверяем обновления.
 		if (!Tools.isWindows()) updater();
 
@@ -70,9 +74,20 @@ public class HLib {
 
 	@Subscribe
 	public void onProxyShutdownEvent(ProxyShutdownEvent e) {
+		getProxy().getChannelRegistrar().unregister(getChannelIdentifier());
 		Tools.setHLibEnabled(false);
 		GeoIPController.close();
 		NioClient.close();
+	}
+
+	@Subscribe(priority = Short.MIN_VALUE)
+	public void onPluginMessageEvent(PluginMessageEvent e) {
+		if (!getChannelIdentifier().equals(e.getIdentifier()) || !(e.getSource() instanceof Player)) return;
+		try {
+			int nameBytes = e.dataAsDataStream().readUnsignedShort();
+			if (nameBytes > 3 * Informer.MESSAGE_SUBCHANNEL.length()) return;
+			if (Informer.MESSAGE_SUBCHANNEL.equals(e.dataAsDataStream().readUTF())) e.setResult(PluginMessageEvent.ForwardResult.handled());
+		} catch (IllegalStateException _) {}
 	}
 
 	public static void reloadFiles() {

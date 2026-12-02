@@ -13,6 +13,9 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -22,13 +25,14 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-// Отправка сообщений в чат через прокси выполняется напрямую.
+// Строковые сообщения прокси разбираются на сервере получателя.
 public class Informer {
 	public static final String CHANNEL = "${lib_name_id}:main";
+	public static final String MESSAGE_SUBCHANNEL = "message";
 
 	private static class Bukkit {
 		private static void requestChat(org.bukkit.command.CommandSender sender, Object message) {
-			sender.sendMessage(message instanceof Component text ? text : Color.componentFor(sender, String.valueOf(message)));
+			sender.sendMessage(chatComponent(sender, message, sender instanceof org.bukkit.command.ConsoleCommandSender));
 		}
 
 		private static void requestTitle(org.bukkit.entity.Player player, String message, int fadeIn, int stay, int fadeOut) {
@@ -54,11 +58,40 @@ public class Informer {
 	}
 
 	private static class Velocity {
+		private static final int MAX_MESSAGE_BYTES = 32_766;
+
 		@Getter(AccessLevel.PRIVATE)
 		private static final Logger logger = LoggerFactory.getLogger(Informer.class.getSimpleName());
 
 		private static void requestChat(com.velocitypowered.api.command.CommandSource source, Object message) {
-			source.sendMessage(message instanceof Component text ? text : Color.component(String.valueOf(message)));
+			if (!(message instanceof Component) && source instanceof com.velocitypowered.api.proxy.Player player && player.isActive() && forwardChat(player, message)) return;
+			source.sendMessage(chatComponent(source, message, source instanceof com.velocitypowered.api.proxy.ConsoleCommandSource));
+		}
+
+		private static boolean forwardChat(com.velocitypowered.api.proxy.Player player, Object message) {
+			com.velocitypowered.api.proxy.ServerConnection server = player.getCurrentServer().orElse(null);
+			if (server == null) return false;
+			Color.Template template = (message instanceof Color.Template bound ? bound : new Color.Template(String.valueOf(message), Map.of())).forTransport();
+			ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+			try (DataOutputStream output = new DataOutputStream(bytes)) {
+				output.writeUTF(MESSAGE_SUBCHANNEL);
+				if (!writeChatField(output, template.text())) return false;
+				if (template.hasBindings() && !writeChatField(output, template.encodeBindings())) return false;
+			} catch (IOException _) {
+				return false;
+			}
+			try {
+				return server.sendPluginMessage(HLib.getChannelIdentifier(), bytes.toByteArray());
+			} catch (IllegalStateException _) {
+				return false;
+			}
+		}
+
+		@SuppressWarnings("BooleanMethodIsAlwaysInverted")
+		private static boolean writeChatField(DataOutputStream output, String value) throws IOException {
+			if (value.length() > MAX_MESSAGE_BYTES - output.size() - Short.BYTES) return false;
+			output.writeUTF(value);
+			return output.size() <= MAX_MESSAGE_BYTES;
 		}
 
 		private static void requestTitle(com.velocitypowered.api.proxy.Player player, String message, int fadeIn, int stay, int fadeOut) {
@@ -93,8 +126,14 @@ public class Informer {
 		}
 	}
 
+	private static Component chatComponent(Object recipient, Object message, boolean console) {
+		if (message instanceof Component text) return text;
+		if (message instanceof Color.Template template) return console ? template.componentFor(recipient, Placeholder.unparsed("prefix", "")) : template.componentFor(recipient);
+		return recipient == null ? Color.component(String.valueOf(message), Placeholder.unparsed("prefix", "")) : Color.componentFor(recipient, String.valueOf(message));
+	}
+
 	private static String consoleText(Object message) {
-		return Color.plain(message instanceof Component text ? text : Color.component(String.valueOf(message), Placeholder.unparsed("prefix", "")));
+		return Color.plain(chatComponent(null, message, true));
 	}
 
 	public static void send(Object... objects) {

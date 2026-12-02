@@ -112,7 +112,7 @@ public final class JoinListener implements Listener {
 }
 ```
 
-Строки MiniMessage и готовые компоненты отправляются напрямую на Paper и Velocity.
+На Paper `Informer.send` разбирает шаблон для получателя. На Velocity готовый `Component` выводится сразу, а шаблон для подключённого игрока передаётся по `hlib:main` для разбора на его сервере.
 
 ## Документация
 

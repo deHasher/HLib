@@ -29,6 +29,7 @@ public enum CompiledPattern {
 	BRACED_PLACEHOLDER(Pattern.compile("\\{([^{}]+)}")),
 	CART_PLACEHOLDER(Pattern.compile("<([a-z0-9_]+(?::[0-9]+)?)>")),
 	PREFIX_TAG(Pattern.compile("<prefix(?=[:/>])", Pattern.CASE_INSENSITIVE)),
+	GLOBAL_MESSAGE_TAG(Pattern.compile("<(?:prefix|site_url)(?=[:/>])", Pattern.CASE_INSENSITIVE)),
 	PAPI_TAG(Pattern.compile("<papi:([^<>%]+)>")),
 	CMI_TITLE_COMMAND(Pattern.compile("(?is)^( */?(?:cmi:)?cmi +titlemsg +(\\S+) +)(.+)$")),
 	CMI_TITLE_LITERAL(Pattern.compile("(?!.*-(?:in|keep|out):)[\\p{L}\\p{M}\\p{N}\\p{Zs}\\p{Sc}\\p{So}\\p{Co}_.,!?'’()+:—–/\\-]*")),
