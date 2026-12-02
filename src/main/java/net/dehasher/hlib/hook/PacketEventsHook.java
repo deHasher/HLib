@@ -18,7 +18,7 @@ import com.google.common.collect.Lists;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
-import net.dehasher.hlib.Colors;
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Scheduler;
 import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.data.NMS;
@@ -160,7 +160,7 @@ public class PacketEventsHook {
 			List<EntityData<?>> data = Lists.newArrayList();
 			if (invisible) data.add(new EntityData<>(0, EntityDataTypes.BYTE, (byte) 0x20));
 			if (name != null && !name.isEmpty()) {
-				data.add(new EntityData<>(2, EntityDataTypes.OPTIONAL_ADV_COMPONENT, Optional.of(Colors.setComponent(name))));
+				data.add(new EntityData<>(2, EntityDataTypes.OPTIONAL_ADV_COMPONENT, Optional.of(Color.setComponent(name))));
 				data.add(new EntityData<>(3, EntityDataTypes.BOOLEAN, true));
 			}
 			if (noGravity) data.add(new EntityData<>(5, EntityDataTypes.BOOLEAN, true));

@@ -1,6 +1,12 @@
 # Инвентарные меню
 
-`net.dehasher.hlib.Menu` создаёт окно сундука для одного игрока на Paper. Фабрика `Menu.create(owner, player, rows, title)` принимает плагин-владелец, игрока, число рядов от 1 до 6 и заголовок. Строковый заголовок поддерживает цвета HLib и PlaceholderAPI, готовый Adventure `Component` передаётся как есть. Слоты считаются с нуля, по девять в ряду. HLib сама регистрирует слушатель событий.
+`net.dehasher.hlib.Menu` создаёт окно сундука для одного игрока на Paper. Фабрика `Menu.create(owner, player, rows, title)` принимает плагин-владелец, игрока, число рядов от 1 до 6 и заголовок. Строковый заголовок использует MiniMessage с подстановками PlaceholderAPI и тегами Nexo, готовый Adventure `Component` передаётся как есть. Слоты считаются с нуля, по девять в ряду. HLib сама регистрирует слушатель событий.
+
+## Размер окна и позиции предметов
+
+Для настраиваемой высоты используйте ключ `rows` и передавайте его значение третьим аргументом в `Menu.create(owner, player, rows, title)`. Один ряд содержит девять ячеек. При `rows: 4` окно занимает 36 ячеек, а индекс предмета лежит в диапазоне от 0 до 35. Нумерация идёт слева направо, начиная с верхнего ряда.
+
+В описании кнопки храните её позиции в `slots` (например, `[13]`), материал и оформление иконки — в `material`, `name` и `lore`. YAML читает плагин-владелец. Он создаёт шаблон через `ItemBuilder.create(...)` и передаёт его в `menu.item(...)` для декора или в `menu.button(...)` вместе с действием для кнопки. Пример ниже связывает одну кнопку закрытия сразу с двумя ячейками.
 
 ## Одно меню для разных игроков
 
@@ -10,11 +16,11 @@
 
 ```java
 public static boolean openHelp(Plugin owner, Player player) {
-	Menu menu = Menu.create(owner, player, 3, "&8Справка");
-	menu.item(4, ItemBuilder.create(Material.BOOK).setName("&eСправочник"));
-	menu.button(11, ItemBuilder.create(Material.PAPER).setName("&aПравила"),
+	Menu menu = Menu.create(owner, player, 3, "<dark_gray>Справка");
+	menu.item(4, ItemBuilder.create(Material.BOOK).setName("<yellow>Справочник"));
+	menu.button(11, ItemBuilder.create(Material.PAPER).setName("<green>Правила"),
 			click -> Informer.send(click.player(), "Уважайте других игроков."));
-	menu.button(List.of(15, 26), ItemBuilder.create(Material.BARRIER).setName("&cЗакрыть"),
+	menu.button(List.of(15, 26), ItemBuilder.create(Material.BARRIER).setName("<red>Закрыть"),
 			click -> click.menu().close(), ClickType.LEFT, ClickType.RIGHT);
 	return menu.open();
 }
@@ -36,13 +42,13 @@ public static boolean openHelp(Plugin owner, Player player) {
 
 ```java
 public static boolean openCatalog(Plugin owner, Player player, List<ItemStack> items) {
-	Menu menu = Menu.create(owner, player, 3, "&8Каталог");
+	Menu menu = Menu.create(owner, player, 3, "<dark_gray>Каталог");
 	menu.pagination(items, List.of(10, 11, 12, 13, 14), (slot, item) ->
 			menu.button(slot, item, click -> Informer.send(click.player(), item.getType().name())))
-		.previous(18, ItemBuilder.create(Material.ARROW).setName("&eНазад"))
-		.next(26, ItemBuilder.create(Material.ARROW).setName("&eВперёд"))
+		.previous(18, ItemBuilder.create(Material.ARROW).setName("<yellow>Назад"))
+		.next(26, ItemBuilder.create(Material.ARROW).setName("<yellow>Вперёд"))
 		.onPage(page -> menu.item(22, ItemBuilder.create(Material.PAPER)
-				.setName("&fСтраница " + (page.getIndex() + 1) + "/" + page.getPageCount())))
+				.setName("<white>Страница " + (page.getIndex() + 1) + "/" + page.getPageCount())))
 		.show(0);
 	return menu.open();
 }

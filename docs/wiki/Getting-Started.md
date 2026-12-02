@@ -97,6 +97,7 @@ public final class ExamplePlugin extends JavaPlugin {
 ```java
 package com.example.plugin;
 
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Informer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -105,7 +106,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 public final class JoinListener implements Listener {
 	@EventHandler
 	public void onJoin(PlayerJoinEvent event) {
-		Informer.send(event.getPlayer(), "&aHLib подключён. {#ffaa00>}Добро пожаловать!{#ff55ff<}");
+		Informer.send(event.getPlayer(), "<green>HLib подключён. <gradient:#ffaa00:#ff55ff>Добро пожаловать!</gradient>");
 	}
 }
 ```
@@ -118,16 +119,17 @@ public final class JoinListener implements Listener {
 package com.example.plugin;
 
 import com.velocitypowered.api.command.CommandSource;
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Informer;
 
 public final class VelocityMessages {
 	public static void sendReady(CommandSource source) {
-		Informer.send(source, Informer.component("&aHLib готов к работе"));
+		Informer.send(source, Color.component("<green>HLib готов к работе"));
 	}
 }
 ```
 
-Строка, отправленная игроку Velocity, направляется через канал `hlib:main`. HLib создаёт идентификатор этого канала, но не регистрирует канал и не содержит backend listener. `Component` отправляется напрямую средствами Velocity и не требует HLib на backend-сервере для доставки сообщения. Установка HLib на обеих сторонах сама по себе не добавляет отсутствующий обработчик строкового канала.
+HLib отправляет готовый компонент напрямую получателю Velocity. Строковый аргумент и рассылка также работают напрямую и используют MiniMessage.
 
 ## 7. Подключайте только нужные дополнения
 

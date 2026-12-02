@@ -7,6 +7,16 @@ HLib содержит два уровня конфигураций:
 
 Для обычного плагина рекомендуется объектная модель с `StandaloneConfigurationProvider`. Один и тот же файловый provider используется на Bukkit/Paper и Velocity; отдельная реализация provider со стороны другого плагина не нужна.
 
+## Текст в YAML
+
+Оформляемый текст использует MiniMessage. Цвет, градиент, действие, подсказку и динамические поля записывают тегами в угловых скобках. В YAML удобно заключить всё значение в двойные кавычки, аргумент тега — в одинарные.
+
+```yaml
+greeting: "<prefix> <hover:show_text:'<gray>Профиль игрока'><gold><player></gold></hover>"
+```
+
+`<player>` привязывает код конкретного сообщения. `<prefix>` и `<site_url>` предоставляет HLib. Шаблон префикса может задавать цвет для текста сразу после него. Для замены из PlaceholderAPI на Paper используют `<papi:player_name>`. URL, JSON, имена материалов и команды сохраняют синтаксис своего получателя. В шаблоне JDBC поддерживаются `<driver>`, `<address>` и `<database>`. Штатная смена версии YAML не переводит сохранённые значения в MiniMessage. Перед обновлением приведите собственные строки к новому синтаксису. [Подстановка динамических значений](Core-API#цвета-и-компоненты)
+
 ## Объектная конфигурация
 
 ### Файл `PluginSettings.java`
@@ -32,7 +42,7 @@ public final class PluginSettings extends Configuration {
 	public static final class Messages implements ConfigurationSection {
 		@Comment("Сообщение при отсутствии права.")
 		@Key("no-permission")
-		public String noPermission = "&cНедостаточно прав.";
+		public String noPermission = "<red>Недостаточно прав.";
 	}
 }
 ```
@@ -152,7 +162,7 @@ spawn: {"==": "point", "x": 10, "y": 64, "z": -5}
 | `version` | версия схемы `{{lib_version_info}}`; не изменять |
 | `console-name` | отображаемое имя консоли |
 | `server.id`, `server.name` | идентификатор сервера и DB/placeholder namespace |
-| `placeholders` | `{prefix}` и `{site_url}` |
+| `placeholders` | `<prefix>` и `<site_url>` |
 | `admins` | fallback-администраторы для `Tools.isPerm` |
 | `fake-online` | расчёт отображаемого online |
 | `headers` | JSON с HTTP-заголовками по точному URL для `Informer.url` и `Informer.head` |
@@ -162,6 +172,8 @@ spawn: {"==": "point", "x": 10, "y": 64, "z": -5}
 | `short-numbers-suffixes` | правила `ShortNumbersFormatter` |
 | `date-time` | русские формы дат и длительности |
 
+В шаблоне внешних уведомлений `setMessage(template, tags...)` разрешает `<name>` и `<id>` и извлекает показанный текст для поля HTTP `msg`. Метод `setText` сохраняет переданный готовый текст буквально.
+
 `api-notifications` не являются фоновой очередью: `APINotificationController.send` выполняет синхронный HTTP-запрос с большими timeout. Не вызывайте его в server main thread.
 
 По умолчанию `admins` содержит `{{author}}` и `{{author_twink}}`. Перед использованием `Tools.isPerm` настройте список для своего сервера; пустой список отключает этот обход.
@@ -170,7 +182,7 @@ spawn: {"==": "point", "x": 10, "y": 64, "z": -5}
 
 ### HTTP-заголовки
 
-Значение `headers` — строка JSON. Ключ верхнего уровня должен точно совпадать с URL запроса после подстановки `{prefix}` и `{site_url}`; значение — объект со строковыми заголовками. Заголовки из аргумента метода имеют приоритет над конфигурацией, совпадение имени заголовка следует правилам HTTP.
+Значение `headers` — строка JSON. Ключ верхнего уровня должен точно совпадать с URL запроса после подстановки `<prefix>` и `<site_url>`; значение — объект со строковыми заголовками. Заголовки из аргумента метода имеют приоритет над конфигурацией, совпадение имени заголовка следует правилам HTTP.
 
 Файл `info.yml`:
 

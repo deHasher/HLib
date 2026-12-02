@@ -1,8 +1,5 @@
 package net.dehasher.hlib;
 
-import com.google.common.collect.Lists;
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -10,13 +7,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import net.dehasher.hlib.config.Info;
 import net.dehasher.hlib.data.Platform;
-import net.dehasher.hlib.hook.PlaceholderAPIHook;
 import net.dehasher.hlib.platform.velocity.HLib;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
-import net.kyori.adventure.translation.GlobalTranslator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.io.InputStream;
@@ -26,133 +20,62 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
-// При отправке сообщений в чат через прокси - необходимо наличие плагина на всех серверах.
+// Отправка сообщений в чат через прокси выполняется напрямую.
 public class Informer {
-	public static final String CHANNEL = Tools.join(":", "${lib_name_id}", "main");
-
-	public static String parse(String message) {
-		return Colors.set(Tools.replacePlaceholders(message));
-	}
-
-	public static Component parseComponent(String message) {
-		Component component = Colors.setComponent(Tools.replacePlaceholders(message));
-		return component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
-	}
-
-	public static String render(Component component, Locale locale) {
-		Component rendered = GlobalTranslator.render(component, locale);
-		return PlainTextComponentSerializer.plainText().serialize(rendered);
-	}
-
-	public static List<Component> parseComponent(List<String> message) {
-		List<Component> result = Lists.newArrayList();
-		message.forEach(row -> result.add(parseComponent(Tools.replacePlaceholders(row))));
-		return result;
-	}
+	public static final String CHANNEL = "${lib_name_id}:main";
 
 	private static class Bukkit {
 		private static void requestChat(org.bukkit.command.CommandSender sender, Object message) {
-			if (sender == null) {
-				console((String) message);
-				return;
-			}
-			if (message instanceof Component) {
-				sender.sendMessage((Component) message);
-			} else {
-				message = parse(String.valueOf(message));
-				if (sender instanceof org.bukkit.entity.Player) message = PlaceholderAPIHook.setPlaceholders((org.bukkit.entity.Player) sender, (String) message);
-				sender.sendMessage((String) message);
-			}
+			sender.sendMessage(message instanceof Component text ? text : Color.componentFor(sender, String.valueOf(message)));
 		}
 
-		@SuppressWarnings("deprecation")
 		private static void requestTitle(org.bukkit.entity.Player player, String message, int fadeIn, int stay, int fadeOut) {
-			if (player == null) return;
-			message = parse(message);
-			message = PlaceholderAPIHook.setPlaceholders(player, message);
-
 			String[] parts = Params.splitTitle(message);
-			if (parts.length < 2) return;
-			player.sendTitle(parts[0], parts[1], fadeIn, stay, fadeOut);
+			if (parts.length == 0) return;
+			player.showTitle(Title.title(Color.componentFor(player, parts[0]), Color.componentFor(player, parts[1]), Params.times(fadeIn, stay, fadeOut)));
 		}
 
-		private static void requestActionBar(org.bukkit.entity.Player player, String message) {
-			if (player == null) return;
-			message = parse(message);
-			message = PlaceholderAPIHook.setPlaceholders(player, message);
-			player.sendActionBar(component(message));
+		private static void requestActionBar(org.bukkit.entity.Player player, Object message) {
+			player.sendActionBar(message instanceof Component text ? text : Color.componentFor(player, String.valueOf(message)));
 		}
 
 		@SuppressWarnings("UnstableApiUsage")
-		private static void console(String message) {
-			message = Colors.clear(message).replace("{prefix}", "");
-			org.bukkit.Bukkit.getLogger().info(message);
+		private static void console(Object message) {
+			org.bukkit.Bukkit.getLogger().info(consoleText(message));
 		}
 
-		private static void broadcast(String message) {
-			org.bukkit.Bukkit.getOnlinePlayers().forEach(player -> Bukkit.requestChat(player, message));
+		private static void broadcast(Object message) {
+			org.bukkit.Bukkit.getOnlinePlayers().forEach(player -> requestChat(player, message));
 		}
+
+
 	}
 
 	private static class Velocity {
 		@Getter(AccessLevel.PRIVATE)
 		private static final Logger logger = LoggerFactory.getLogger(Informer.class.getSimpleName());
 
-		@SuppressWarnings({"DuplicatedCode"})
 		private static void requestChat(com.velocitypowered.api.command.CommandSource source, Object message) {
-			if (source == null) {
-				console((String) message);
-				return;
-			}
-			if (message instanceof Component) {
-				source.sendMessage((Component) message);
-			} else {
-				if (source instanceof com.velocitypowered.api.proxy.Player player) {
-					if (!player.isActive() || player.getCurrentServer().isEmpty()) return;
-					ByteArrayDataOutput out = ByteStreams.newDataOutput();
-					out.writeUTF("message");
-					out.writeUTF(parse(String.valueOf(message)));
-					com.velocitypowered.api.proxy.ServerConnection server = player.getCurrentServer().orElse(null);
-					if (server == null) return;
-					server.sendPluginMessage(HLib.getChannelIdentifier(), out.toByteArray());
-				} else {
-					source.sendMessage(component(Colors.clear(parse(String.valueOf(message)))));
-				}
-			}
+			source.sendMessage(message instanceof Component text ? text : Color.component(String.valueOf(message)));
 		}
 
 		private static void requestTitle(com.velocitypowered.api.proxy.Player player, String message, int fadeIn, int stay, int fadeOut) {
-			if (player == null) return;
-			message = parse(message);
-
 			String[] parts = Params.splitTitle(message);
-			if (parts.length < 2) return;
-			player.showTitle(Title.title(
-					component(parts[0]),
-					component(parts[1]),
-					Title.Times.times(
-							Duration.ofMillis(fadeIn * 50L),
-							Duration.ofMillis(stay * 50L),
-							Duration.ofMillis(fadeOut * 50L)
-					)
-			));
+			if (parts.length == 0) return;
+			player.showTitle(Title.title(Color.component(parts[0]), Color.component(parts[1]), Params.times(fadeIn, stay, fadeOut)));
 		}
 
-		private static void requestActionBar(com.velocitypowered.api.proxy.Player player, String message) {
-			if (player == null) return;
-			message = parse(message);
-			player.sendActionBar(component(message));
+		private static void requestActionBar(com.velocitypowered.api.proxy.Player player, Object message) {
+			player.sendActionBar(message instanceof Component text ? text : Color.component(String.valueOf(message)));
 		}
 
-		private static void console(String message) {
-			message = Colors.clear(message).replace("{prefix}", "");
-			getLogger().info(message);
+		private static void console(Object message) {
+			getLogger().info(consoleText(message));
 		}
 
-		private static void broadcast(String message) {
+		private static void broadcast(Object message) {
 			HLib.getProxy().getAllPlayers().forEach(player -> requestChat(player, message));
 		}
 	}
@@ -164,18 +87,22 @@ public class Informer {
 			if (parts.length == 1) return new String[]{parts[0], ""};
 			return parts;
 		}
+
+		private static Title.Times times(int fadeIn, int stay, int fadeOut) {
+			return Title.Times.times(Duration.ofMillis(fadeIn * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(fadeOut * 50L));
+		}
 	}
 
-	public static Component component(String message) {
-		return parseComponent(message != null ? message : "");
+	private static String consoleText(Object message) {
+		return Color.plain(message instanceof Component text ? text : Color.component(String.valueOf(message), Placeholder.unparsed("prefix", "")));
 	}
 
 	public static void send(Object... objects) {
 		switch (objects.length) {
 			case 1:
 				switch (Platform.get()) {
-					case BUKKIT -> Bukkit.console(String.valueOf(objects[0]));
-					case VELOCITY -> Velocity.console(String.valueOf(objects[0]));
+					case BUKKIT -> Bukkit.console(objects[0]);
+					case VELOCITY -> Velocity.console(objects[0]);
 				}
 				break;
 			case 2:
@@ -201,8 +128,8 @@ public class Informer {
 
 	public static void broadcast(Object message) {
 		switch (Platform.get()) {
-			case BUKKIT -> Bukkit.broadcast(String.valueOf(message));
-			case VELOCITY -> Velocity.broadcast(String.valueOf(message));
+			case BUKKIT -> Bukkit.broadcast(message);
+			case VELOCITY -> Velocity.broadcast(message);
 		}
 	}
 
@@ -237,12 +164,12 @@ public class Informer {
 		switch (Platform.get()) {
 			case BUKKIT:
 				if (player instanceof org.bukkit.entity.Player) {
-					Bukkit.requestActionBar((org.bukkit.entity.Player) player, String.valueOf(message));
+					Bukkit.requestActionBar((org.bukkit.entity.Player) player, message);
 				}
 				break;
 			case VELOCITY:
 				if (player instanceof com.velocitypowered.api.proxy.Player) {
-					Velocity.requestActionBar((com.velocitypowered.api.proxy.Player) player, String.valueOf(message));
+					Velocity.requestActionBar((com.velocitypowered.api.proxy.Player) player, message);
 				}
 				break;
 		}
@@ -277,14 +204,15 @@ public class Informer {
 		}
 
 		public static org.bukkit.boss.BossBar createBukkit(String title, BossBar.Color color, BossBar.Style style, double progress) {
-			org.bukkit.boss.BossBar bar = org.bukkit.Bukkit.createBossBar(title, org.bukkit.boss.BarColor.valueOf(color.name()), org.bukkit.boss.BarStyle.valueOf(style.getBukkit()));
-			bar.setTitle(title);
+			String rendered = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.builder().character('§').hexColors()
+					.useUnusualXRepeatedCharacterHexFormat().build().serialize(net.dehasher.hlib.Color.componentFor(null, title));
+			org.bukkit.boss.BossBar bar = org.bukkit.Bukkit.createBossBar(rendered, org.bukkit.boss.BarColor.valueOf(color.name()), org.bukkit.boss.BarStyle.valueOf(style.getBukkit()));
 			bar.setProgress(progress);
 			return bar;
 		}
 
 		public static net.kyori.adventure.bossbar.BossBar createVelocity(String title, BossBar.Color color, BossBar.Style style, double progress) {
-			return net.kyori.adventure.bossbar.BossBar.bossBar(component(title), (float) progress, net.kyori.adventure.bossbar.BossBar.Color.valueOf(color.name()), net.kyori.adventure.bossbar.BossBar.Overlay.valueOf(style.getVelocity()));
+			return net.kyori.adventure.bossbar.BossBar.bossBar(net.dehasher.hlib.Color.component(title), (float) progress, net.kyori.adventure.bossbar.BossBar.Color.valueOf(color.name()), net.kyori.adventure.bossbar.BossBar.Overlay.valueOf(style.getVelocity()));
 		}
 	}
 

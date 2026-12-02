@@ -295,8 +295,8 @@ public class ItemBuilder {
 		if (item.getType() == Material.AIR) return item;
 		item.setAmount(amount);
 		ItemMeta itemMeta = item.getItemMeta();
-		itemMeta.displayName(Informer.parseComponent(PlaceholderAPIHook.setPlaceholders(player, getName())));
-		itemMeta.lore(Informer.parseComponent(PlaceholderAPIHook.setPlaceholders(player, getLore())));
+		itemMeta.displayName(net.dehasher.hlib.Color.componentFor(player, getName()));
+		itemMeta.lore(getLore().stream().map(line -> net.dehasher.hlib.Color.componentFor(player, line)).toList());
 		itemMeta.setUnbreakable(unbreakable);
 		if (itemMeta instanceof Damageable) ((Damageable) itemMeta).setDamage(damage);
 		if (isPotion && (potionType != null || potionColor != null)) {

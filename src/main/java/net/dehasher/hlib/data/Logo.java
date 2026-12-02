@@ -1,6 +1,6 @@
 package net.dehasher.hlib.data;
 
-import net.dehasher.hlib.Colors;
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Informer;
 import net.dehasher.hlib.Tools;
 import java.net.InetAddress;
@@ -17,9 +17,9 @@ public enum Logo {
 		Informer.send(" ");
 		Informer.send("Java version: " + Runtime.version());
 		if (!Tools.requireBukkitVersion(BukkitVersion.V1_21)) {
-			Informer.send(Colors.DARK_RED + "Your server's version is not supported!");
-			Informer.send(Colors.DARK_RED + "Your server's version is not supported!");
-			Informer.send(Colors.DARK_RED + "Your server's version is not supported!");
+			Informer.send(Color.DARK_RED + "Your server's version is not supported!");
+			Informer.send(Color.DARK_RED + "Your server's version is not supported!");
+			Informer.send(Color.DARK_RED + "Your server's version is not supported!");
 		} else {
 			if (Platform.get().isProxy()) return;
 			Informer.send("Server NMS package: " + NMS.VERSION);

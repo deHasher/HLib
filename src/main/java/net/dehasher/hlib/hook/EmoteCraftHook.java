@@ -1,14 +1,15 @@
 package net.dehasher.hlib.hook;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
 import io.github.kosmx.emotes.api.events.server.ServerEmoteAPI;
 import io.github.kosmx.emotes.server.serializer.UniversalEmoteSerializer;
 import net.dehasher.hlib.Informer;
 import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.platform.bukkit.HLib;
-import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.chat.ComponentSerializer;
+import net.dehasher.hlib.Color;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import java.io.BufferedReader;
@@ -21,8 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class EmoteCraftHook {
 	private static final Map<String, KeyframeAnimation> CACHE = new ConcurrentHashMap<>();
@@ -113,10 +112,14 @@ public class EmoteCraftHook {
 	}
 
 	private static String fromJson(final String str) {
-		BaseComponent[] components = ComponentSerializer.parse(str);
-		return Stream.of(components)
-				.map(baseComponent -> baseComponent.toPlainText())
-				.collect(Collectors.joining("-"));
+		JsonElement element = JsonParser.parseString(str);
+		if (element.isJsonArray()) {
+			List<String> names = element.getAsJsonArray().asList().stream()
+					.map(entry -> Color.plain(GsonComponentSerializer.gson().deserializeFromTree(entry)))
+					.toList();
+			return Tools.join("-", names);
+		}
+		return Color.plain(GsonComponentSerializer.gson().deserializeFromTree(element));
 	}
 
 	private static String textToString(final Object text) {

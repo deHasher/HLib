@@ -15,7 +15,7 @@ HLib — публичная библиотека-плагин с общим API 
 
 ## Возможности
 
-- Legacy, HEX и градиентные цвета, Adventure `Component`, сообщения, title, action bar и boss bar.
+- MiniMessage, RGB-цвета и градиенты, Adventure `Component`, сообщения, title, action bar и boss bar.
 - Единый async-планировщик для Paper/Bukkit и Velocity, а также sync-задачи для Bukkit.
 - Типизированные YAML-конфигурации с ключами, комментариями и значениями по умолчанию.
 - Создание `ItemStack`, custom model data, item model, NBT и адаптеры ItemsAdder/Nexo.
@@ -107,6 +107,7 @@ public final class ExamplePlugin extends JavaPlugin {
 ```java
 package com.example.plugin;
 
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Informer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -117,19 +118,19 @@ public final class JoinListener implements Listener {
 	public void onJoin(PlayerJoinEvent event) {
 		Informer.send(
 			event.getPlayer(),
-			Informer.component("{#55ff55>}Добро пожаловать в игру!{#00aaff<}")
+			Color.component("<gradient:#55ff55:#00aaff>Добро пожаловать в игру!</gradient>")
 		);
 	}
 }
 ```
 
-На Velocity также передавайте в `Informer` именно `Component`: строковый путь для игрока использует plugin messaging.
+Строки MiniMessage и готовые компоненты отправляются напрямую на Paper и Velocity.
 
 ## Документация
 
 - [Быстрый старт](https://github.com/deHasher/HLib/wiki/Getting-Started)
 - [Основной API](https://github.com/deHasher/HLib/wiki/Core-API)
-- [Инвентарные меню](https://github.com/deHasher/HLib/wiki/Menus)
+- [Инвентарные меню](https://github.com/deHasher/HLib/wiki/Menus) — [размер окна и позиции предметов](https://github.com/deHasher/HLib/wiki/Menus#размер-окна-и-позиции-предметов)
 - [Конфигурации](https://github.com/deHasher/HLib/wiki/Configuration)
 - [MySQL, MariaDB и Redis](https://github.com/deHasher/HLib/wiki/Databases)
 - [Интеграции](https://github.com/deHasher/HLib/wiki/Integrations)

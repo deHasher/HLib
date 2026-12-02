@@ -2,7 +2,6 @@ package net.dehasher.hlib;
 
 import lombok.AccessLevel;
 import lombok.Getter;
-import net.dehasher.hlib.hook.PlaceholderAPIHook;
 import net.dehasher.hlib.platform.bukkit.HLib;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -47,8 +46,7 @@ public final class Menu implements InventoryHolder {
 
 	public static Menu create(Plugin owner, Player player, int rows, String title) {
 		requireMainThread();
-		String text = PlaceholderAPIHook.setPlaceholders(player, Objects.requireNonNull(title, "title"));
-		return create(owner, player, rows, Colors.setComponent(text));
+		return create(owner, player, rows, Color.componentFor(player, Objects.requireNonNull(title, "title")));
 	}
 
 	public static Menu create(Plugin owner, Player player, int rows, Component title) {

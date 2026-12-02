@@ -127,7 +127,7 @@ public class DateTimeFormatter {
 
 		if (withCustomDays && DAYS.containsKey(all[0])) result = DAYS.get(all[0]);
 		if (withTime) result += " в " + Tools.join(":", time[0], time[1]);
-		if (!date[0].equals(String.valueOf(LocalDate.now().getYear()))) result += " " + (color ? Colors.GRAY : "") + date[0] + Info.DateTime.years1;
+		if (!date[0].equals(String.valueOf(LocalDate.now().getYear()))) result += " " + (color ? Color.GRAY : "") + date[0] + Info.DateTime.years1;
 
 		return result;
 	}

@@ -14,7 +14,6 @@ import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NonNull;
-
 import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
@@ -38,6 +37,11 @@ public record Console(CommandSender commandSender) implements ConsoleCommandSend
 	@Override
 	public void sendMessage(UUID sender, String... messages) {
 		if (commandSender != null) commandSender.sendMessage(messages);
+	}
+
+	@Override
+	public void sendMessage(@NonNull Component message) {
+		if (commandSender != null) commandSender.sendMessage(message);
 	}
 
 	@Override

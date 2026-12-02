@@ -44,7 +44,7 @@ if (!mysql.isEnabled()) {
 | `address` | `host:port` | обязателен |
 | `database` | имя базы | обязателен |
 | `username`, `password` | учётные данные | передаются как есть |
-| `url` | JDBC template с `{driver}`, `{address}`, `{database}` | стандартный JDBC URL |
+| `url` | JDBC template с `<driver>`, `<address>`, `<database>` | стандартный JDBC URL |
 | `driver` | `mysql` или `mariadb` | `mysql` |
 | `keepaliveTime` | секунды | `300` |
 | `connectionTimeout` | секунды | `5` |
@@ -80,7 +80,7 @@ Scheduler.doAsync(() -> {
 
 	Scheduler.Bukkit.doSync(() -> {
 		String result = success ? name.get() : null;
-		Informer.send(player, Informer.component("&7Результат: &f" + result));
+		Informer.send(player, Color.component("<gray>Результат: <white><result>", Placeholder.unparsed("result", String.valueOf(result))));
 	});
 });
 ```

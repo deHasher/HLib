@@ -82,7 +82,7 @@ PacketEventsHook.sendPacket(player, packet);
 ```java
 WrapperPlayServerSpawnEntity spawn = PacketEventsHook.ArmorStand.create(location);
 PacketEventsHook.sendPacket(player, spawn);
-PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.setup(spawn, true, true, Colors.set("&eТекст")));
+PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.setup(spawn, true, true, "<yellow>Текст"));
 PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.equip(spawn, EquipmentSlot.HELMET, item));
 ```
 

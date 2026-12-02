@@ -4,41 +4,23 @@
 
 ## Цвета и компоненты
 
-Класс `Colors` понимает несколько форматов:
-
-| Формат | Пример |
-|---|---|
-| Legacy | `&aГотово`, `&lЖирный` |
-| HEX с амперсандом | `&#55ff55Текст` |
-| HEX в скобках | `{#55ff55}Текст` |
-| Mojang HEX | `&x&5&5&f&f&5&5` |
-| Градиент | `{#ff5500>}Текст{#aa00ff<}` |
-
-### Файл `Messages.java`
+Шаблоны сообщений, заголовков, названий и описаний предметов используют MiniMessage. Пишите именованные цвета `<green>`, RGB `<#55ff55>`, градиенты `<gradient:#55ff55:#00aaff>текст</gradient>`. Подсказка и действие задаются вокруг той части текста, к которой они относятся. [Формат MiniMessage](https://docs.papermc.io/adventure/minimessage/format/)
 
 ```java
-package com.example.plugin;
-
-import net.dehasher.hlib.Colors;
-import net.kyori.adventure.text.Component;
-
-public final class Messages {
-	public static Component ready() {
-		return Colors.setComponent("{#55ff55>}HLib готов{#00aaff<}");
-	}
-}
+Component message = Color.component(
+		"<prefix> <hover:show_text:'<gray>Автор сообщения'><aqua><name></aqua></hover>",
+		Placeholder.unparsed("name", playerName)
+);
+Informer.send(player, message);
 ```
 
-Основные методы:
+Импортируйте `net.kyori.adventure.text.minimessage.tag.resolver.Placeholder`. Значения, полученные из команд, чата или текстовых полей, передавайте как `Placeholder.unparsed`. Заранее построенное сервером оформление передавайте как `Placeholder.component`. Для вычисляемого действия сформируйте `ClickEvent` с проверенным аргументом и передайте его через `Placeholder.styling`. Внутри строкового аргумента `click` MiniMessage хранит команду буквально. Внутри `hover:show_text` можно использовать разрешённые шаблоном теги. [Подстановки MiniMessage](https://docs.papermc.io/adventure/minimessage/dynamic-replacements/)
 
-- `Colors.set(String)` возвращает строку с Minecraft-кодами `§`.
-- `Colors.setComponent(String)` возвращает Adventure `Component`.
-- `Colors.clear(Object)` удаляет цвета и оформление.
-- `Colors.plain(Component)` извлекает простой текст.
-- `Colors.cleanEquals*` сравнивает текст без оформления.
-- `Colors.get(String)` возвращает стандартный или произвольный HEX-цвет.
-
-Не передавайте `null`. Для градиента используйте непустой текст без вложенной `{`.
+- `Color.component(template, tags...)` и `Color.setComponent(template)` возвращают компонент. Для Bukkit-получателя `Color.componentFor(player, template, tags...)` также разрешает `<papi:player_name>` и оформительские теги Nexo при наличии этих плагинов.
+- `Color.serialize(component)` кодирует готовый компонент в строку MiniMessage. `Color.parse(String)` и `Color.set(String)` возвращают строку MiniMessage.
+- `Color.plain(Component)` извлекает простой текст, `Color.clear(String)` сначала разбирает шаблон. `Color.cleanEquals*` сравнивает отображаемый текст.
+- `Color.playerComponent(String)` разрешает в пользовательском оформлении только цвета, начертания, градиенты, радугу и сброс. Состав уже готового внешнего компонента должен проверять его поставщик.
+- `Color.literal(String)` экранирует значение для вставки в текстовый узел. При нескольких подстановках передавайте их одним набором `TagResolver` в `component`.
 
 Adventure-компоненты HLib используют API платформы, отдельная копия Adventure внутри HLib не поставляется. Компилируйте Bukkit-плагин против Adventure целевого сервера: полный `Velocity.jar` в classpath может незаметно заменить эти классы более новой версией и изменить JVM-сигнатуру вызова при неизменном Java-коде. В самой HLib для общего Bukkit/Velocity classpath используется BOM `{{dependency_version_adventure}}` и подготовленный Velocity без встроенного Kyori; это не основание автоматически повышать Adventure у всех потребителей. Правила разделения зависимостей описаны в [руководстве по сборке](Building-and-Troubleshooting#совместимость-adventure).
 
@@ -49,10 +31,10 @@ Adventure-компоненты HLib используют API платформы,
 ### Paper/Bukkit
 
 ```java
-Informer.send(player, Informer.component("&aОперация завершена"));
-Informer.sendTitle(player, "&6Заголовок\n&fПодзаголовок", 10, 60, 10);
-Informer.sendActionBar(player, "&eПодсказка");
-Informer.broadcast("&bОбъявление");
+Informer.send(player, Color.component("<green>Операция завершена"));
+Informer.sendTitle(player, "<gold>Заголовок\n<white>Подзаголовок", 10, 60, 10);
+Informer.sendActionBar(player, "<yellow>Подсказка");
+Informer.broadcast("<aqua>Объявление");
 ```
 
 Пять аргументов `sendTitle` означают `player`, `message`, `fadeIn`, `stay`, `fadeOut`. Время задаётся в тиках. Передача только части времён не поддерживается.
@@ -62,20 +44,18 @@ Informer.broadcast("&bОбъявление");
 ### Velocity
 
 ```java
-Informer.send(source, Informer.component("&aОперация завершена"));
-Informer.sendTitle(player, "&6Заголовок\n&fПодзаголовок", 10, 60, 10);
-Informer.sendActionBar(player, "&eПодсказка");
+Informer.send(source, Color.component("<green>Операция завершена"));
+Informer.sendTitle(player, "<gold>Заголовок\n<white>Подзаголовок", 10, 60, 10);
+Informer.sendActionBar(player, "<yellow>Подсказка");
 ```
 
-Для игрока Velocity всегда используйте `Component`. Строка отправляется через backend plugin message, а готового обработчика и регистрации канала в HLib нет.
-
-`Informer.broadcast(...)` также отправляет строки через этот канал. Для самостоятельного broadcast на Velocity обходите игроков через `ProxyServer.getAllPlayers()` и вызывайте `Informer.send(player, component)`.
+На Velocity `Informer.send` и `Informer.broadcast` доставляют компоненты напрямую. Строковый аргумент разбирается как шаблон MiniMessage. Отправка работает и до подключения игрока к backend-серверу.
 
 ### Boss bar
 
 ```java
 org.bukkit.boss.BossBar bar = Informer.BossBar.createBukkit(
-	Colors.set("&aЗагрузка"),
+	"<green>Загрузка",
 	Informer.BossBar.Color.GREEN,
 	Informer.BossBar.Style.SOLID,
 	0.5D
@@ -96,7 +76,7 @@ Scheduler.doAsync(() -> {
 		"https://example.com/api/status",
 		Map.of("X-Client", "example-plugin")
 	);
-	Informer.send(response);
+	Informer.send(Component.text(response));
 });
 ```
 
@@ -143,7 +123,7 @@ String key = Cooldowner.key("example", player.getUniqueId().toString());
 
 if (Cooldowner.inCooldown(key, Cooldowner.Type.COMMAND)) {
 	long seconds = Cooldowner.getTimeLeft(key, Cooldowner.Type.COMMAND);
-	Informer.send(player, Informer.component("&cПодождите " + seconds + " сек."));
+	Informer.send(player, Color.component("<red>Подождите " + seconds + " сек."));
 	return;
 }
 
@@ -164,8 +144,8 @@ Cooldowner.start(key, Cooldowner.Type.COMMAND, 10L);
 
 ```java
 ItemBuilder diamond = ItemBuilder.create(Material.DIAMOND)
-		.setName("&bРедкий алмаз")
-		.setLore(List.of("&7Владелец: %player_name%"))
+		.setName("<aqua>Редкий алмаз")
+		.setLore(List.of("<gray>Владелец: <papi:player_name>"))
 		.setGlowing(true)
 		.addNBT("example-item", true);
 ItemStack item = diamond.build(player);
@@ -223,14 +203,14 @@ String value = ShortNumbersFormatter.format(1_250_000L);
 
 ```java
 boolean valid = CompiledPattern.CONFIG_IDENTIFIER.matches("winter_shop");
-Matcher matcher = CompiledPattern.BRACED_PLACEHOLDER.matcher("give {player} diamond");
+Matcher matcher = CompiledPattern.CART_PLACEHOLDER.matcher("give <player> diamond");
 ```
 
 Импорты примера: `net.dehasher.hlib.data.CompiledPattern` и `java.util.regex.Matcher`.
 
 | Константа | Контракт |
 | --- | --- |
-| `BRACED_PLACEHOLDER` | Непустой фрагмент в фигурных скобках без внутренних `{` и `}`; `group(1)` содержит имя без скобок |
+| `CART_PLACEHOLDER` | Тег с именем из строчных ASCII-букв, цифр и подчёркиваний, при необходимости с числовым индексом после двоеточия. Группа 1 содержит аргумент без скобок |
 | `COMMAND_ARGUMENT` | Один или более символов: Unicode-буквы и числа, `_:.+/@%&=,-`; пробелы и скобки запрещены. Это проверка аргумента команды, не shell escaping и не замена `FAWE` |
 | `AI_HTML_TAG` | Только `b`, `strong`, `i`, `em`, `s`, `del`, `u`, `code`, `kbd`, `br`; ASCII case-insensitive через `(?i)`. Группы 1/2/3: закрывающий `/`, имя тега, завершающий `/`; разрешён пробел перед последним `/` или `>` |
 | `HTML_ENTITY` | Числовая десятичная, числовая HEX или именованная entity с `&` и `;`; синтаксический поиск без проверки существования имени и декодирования |
@@ -287,7 +267,7 @@ String materialName = Translator.getMaterialName(Material.DIAMOND, player);
 - Право строится как `<имя класса плагина без Loader>.command.<имя команды>` в нижнем регистре и должно существовать в фиксированном enum `Permission`, иначе выполнение завершится `IllegalArgumentException`.
 - Bukkit-конструктор изменяет список aliases, поэтому `List.of(...)` использовать нельзя.
 - Lifetime-limit автоматически не сбрасывается.
-- Сообщения об отсутствии права, cooldown и лимите из `StorageController` по умолчанию пустые. Их задаёт использующий библиотеку плагин через `setNoPermMessage`, `setCommandCooldownMessage` и `setCommandLimitMessage`; для времени cooldown используется `{time}`.
+- Сообщения об отсутствии права, cooldown и лимите из `StorageController` по умолчанию пустые. Их задаёт использующий библиотеку плагин через `setNoPermMessage`, `setCommandCooldownMessage` и `setCommandLimitMessage`; для времени cooldown используется `<time>`.
 
 Для команд с произвольными permission nodes используйте штатный command API Paper или Velocity. Базовые классы HLib подходят проектам, чьи права уже представлены в `Permission`.
 

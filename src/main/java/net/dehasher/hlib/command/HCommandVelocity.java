@@ -5,6 +5,7 @@ import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.Player;
 import lombok.Getter;
 import lombok.Setter;
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Cooldowner;
 import net.dehasher.hlib.DateTimeFormatter;
 import net.dehasher.hlib.Informer;
@@ -12,6 +13,7 @@ import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.config.Info;
 import net.dehasher.hlib.controller.StorageController;
 import net.dehasher.hlib.data.Permission;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,8 +63,8 @@ public abstract class HCommandVelocity implements SimpleCommand {
 
 		if (isPlayer(source)) {
 			if (Cooldowner.inCooldown(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND) && !Tools.isPerm(source, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
-				Informer.send(source, StorageController.getCommandCooldownMessage()
-						.replace("{time}", DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND))));
+				String time = DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND));
+				Informer.send(source, Color.componentFor(source, StorageController.getCommandCooldownMessage(), Placeholder.component("time", Color.component(time))));
 				return;
 			}
 

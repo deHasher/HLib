@@ -20,6 +20,7 @@ import net.dehasher.hlib.file.ConfigurationProvider;
 import net.dehasher.hlib.file.PluginCfg;
 import net.dehasher.hlib.file.provider.StandaloneConfigurationProvider;
 import net.dehasher.hlib.platform.velocity.HLib;
+import net.kyori.adventure.text.Component;
 import org.bukkit.enchantments.Enchantment;
 import org.jetbrains.annotations.Nullable;
 import java.io.*;
@@ -86,8 +87,8 @@ public class Tools {
 	// Заменяем все плейсхолдеры.
 	public static String replacePlaceholders(String input) {
 		return input
-				.replace("{prefix}", Info.Placeholders.prefix)
-				.replace("{site_url}", Info.Placeholders.site_url);
+				.replace("<prefix>", Info.Placeholders.prefix)
+				.replace("<site_url>", Info.Placeholders.site_url);
 	}
 
 	// Получить версию прокси.
@@ -127,15 +128,16 @@ public class Tools {
 	// Отправляем отладочное сообщение.
 	public static void debug(Object player, Object message) {
 		if (!DebugController.isEnabled()) return;
+		Component text = message instanceof Component component ? component : Component.text(String.valueOf(message));
 		DebugController.getPlayers().forEach(name -> {
 			if (name.equalsIgnoreCase(DebugController.getConsoleName()) && player == null) {
-				Informer.send(message);
+				Informer.send(text);
 				return;
 			}
 			org.bukkit.entity.Player debug = (org.bukkit.entity.Player) player;
 			if (debug == null || !debug.isOnline()) return;
 			if (!debug.getName().equalsIgnoreCase(name)) return;
-			Informer.send(debug, message);
+			Informer.send(debug, text);
 		});
 	}
 

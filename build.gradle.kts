@@ -56,7 +56,7 @@ configurations.configureEach {
 dependencies {
 	compileOnly(platform("net.kyori:adventure-bom:${providers.gradleProperty("dependency_version_adventure").get()}"))
     compileOnly("io.papermc.paper:paper-api:${providers.gradleProperty("dependency_version_bukkit").get()}")
-    compileOnly("net.md-5:bungeecord-api:${providers.gradleProperty("dependency_version_bungee").get()}")
+	compileOnly("net.kyori:adventure-text-minimessage")
     compileOnly("me.clip:placeholderapi:${providers.gradleProperty("dependency_version_placeholderapi").get()}")
 	compileOnly("su.plo.voice.api:server:${providers.gradleProperty("dependency_version_plasmovoice").get()}")
     compileOnly("net.luckperms:api:${providers.gradleProperty("dependency_version_luckperms").get()}")

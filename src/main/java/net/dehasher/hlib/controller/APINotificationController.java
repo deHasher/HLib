@@ -1,9 +1,12 @@
 package net.dehasher.hlib.controller;
 
 import lombok.Getter;
+import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Informer;
 import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.config.Info;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class APINotificationController {
@@ -20,7 +23,19 @@ public class APINotificationController {
 		this.type = type;
 	}
 
-	public APINotificationController setMessage(String message) {
+	public static String render(String template, TagResolver... tags) {
+		TagResolver resolver = TagResolver.builder()
+				.resolver(Placeholder.unparsed("name", Info.Server.name))
+				.resolver(Placeholder.unparsed("id", String.valueOf(Info.Server.id)))
+				.resolvers(tags).build();
+		return Color.plain(Color.component(template, resolver));
+	}
+
+	public APINotificationController setMessage(String template, TagResolver... tags) {
+		return setText(render(template, tags));
+	}
+
+	public APINotificationController setText(String message) {
 		this.message = message;
 		return this;
 	}
@@ -29,9 +44,7 @@ public class APINotificationController {
 		if (getMessage().isEmpty()) return;
 
 		ConcurrentHashMap<String, String> data = new ConcurrentHashMap<>();
-		data.put("msg", getMessage()
-				.replace("{name}", Info.Server.name)
-				.replace("{id}", String.valueOf(Info.Server.id)) +
+		data.put("msg", getMessage() +
 				(Tools.isDevMode() && (getType() == Type.ON_ENABLE || getType() == Type.ON_DISABLE) ? " (dev)" : ""));
 		data.put("type", getType().name().toLowerCase().replace("_", "-"));
 		Informer.url(Info.ApiNotifications.url, data, Informer.HttpMethod.POST, 180);

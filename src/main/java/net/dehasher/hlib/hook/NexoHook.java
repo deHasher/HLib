@@ -2,10 +2,13 @@ package net.dehasher.hlib.hook;
 
 import com.nexomc.nexo.NexoPlugin;
 import com.nexomc.nexo.api.NexoItems;
+import com.nexomc.nexo.glyphs.GlyphTag;
+import com.nexomc.nexo.glyphs.ShiftTag;
 import com.nexomc.nexo.items.ItemBuilder;
 import net.dehasher.hlib.file.configuration.ConfigurationSection;
 import net.dehasher.hlib.file.configuration.file.YamlConfiguration;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import java.io.File;
@@ -17,6 +20,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class NexoHook {
+
+	public static TagResolver glyphTag() {
+		return GlyphTag.INSTANCE.getRESOLVER();
+	}
+
+	public static TagResolver shiftTag() {
+		return ShiftTag.INSTANCE.getRESOLVER();
+	}
 
 	public static NexoPlugin getPlugin() {
 		return NexoPlugin.instance();

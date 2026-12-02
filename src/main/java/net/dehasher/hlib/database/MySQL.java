@@ -25,7 +25,7 @@ public class MySQL {
 
 	@SuppressWarnings("SwitchStatementWithTooFewBranches")
 	public MySQL(String address, String database, String username, String password, String url, String driver, Integer keepaliveTime, Integer connectionTimeout, Integer maxLifetime, Integer poolSize) {
-		if (url == null || url.isEmpty()) url = "jdbc:{driver}://{address}/{database}?useUnicode=true&characterEncoding=UTF-8";
+		if (url == null || url.isEmpty()) url = "jdbc:<driver>://<address>/<database>?useUnicode=true&characterEncoding=UTF-8";
 		if (keepaliveTime == null) keepaliveTime = 300;
 		if (connectionTimeout == null) connectionTimeout = 5;
 		if (maxLifetime == null) maxLifetime = 1800;
@@ -33,9 +33,9 @@ public class MySQL {
 		if (driver == null || driver.isEmpty()) driver = "mysql";
 
 		String jdbc = url
-				.replace("{address}", address)
-				.replace("{database}", database)
-				.replace("{driver}", driver);
+				.replace("<address>", address)
+				.replace("<database>", database)
+				.replace("<driver>", driver);
 		jdbc = withDefaultTimeout(jdbc, driver, "connectTimeout", 5000);
 		jdbc = withDefaultTimeout(jdbc, driver, "socketTimeout", 60000);
 

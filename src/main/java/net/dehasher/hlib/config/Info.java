@@ -38,7 +38,7 @@ public class Info extends Configuration {
 
 	@Comment({
 			"",
-			"Кастомные заполнители формата {prefix} и {site_url}.",
+			"Кастомные заполнители формата <prefix> и <site_url>.",
 			"Доступны везде.",
 	})
 	@Key("placeholders")
@@ -48,7 +48,7 @@ public class Info extends Configuration {
 		public static boolean enabled = true;
 
 		@Key("prefix")
-		public static String prefix = "&9HLib &7> &f";
+		public static String prefix = "<blue>HLib <gray>> <white>";
 
 		@Key("site_url")
 		public static String site_url = "${author_lower}.net";
@@ -134,8 +134,8 @@ public class Info extends Configuration {
 	@Comment({
 			"",
 			"Отправка callback уведомлений о событиях на API.",
-			"Заполнитель {name} заменяется на server.name.",
-			"Заполнитель {id} заменяется на server.id.",
+			"Заполнитель <name> заменяется на server.name.",
+			"Заполнитель <id> заменяется на server.id.",
 			"POST[\"msg\"] - Тело сообщения.",
 			"POST[\"type\"] - Тип события.",
 			"",
@@ -159,21 +159,21 @@ public class Info extends Configuration {
 					"Включение сервера.",
 			})
 			@Key("on-enable")
-			public static String onEnable = "Сервер {name} #{id} запущен.";
+			public static String onEnable = "Сервер <name> #<id> запущен.";
 
 			@Comment({
 					"",
 					"Выключение сервера.",
 			})
 			@Key("on-disable")
-			public static String onDisable = "Сервер {name} #{id} остановлен.";
+			public static String onDisable = "Сервер <name> #<id> остановлен.";
 
 			@Comment({
 					"",
 					"Ошибка в консоли.",
 			})
 			@Key("on-thrown")
-			public static String onThrown = "Ошибка на сервере {name} #{id}:```{error}```";
+			public static String onThrown = "Ошибка на сервере <name> #<id>:```<error>```";
 
 			@Comment({
 					"",
@@ -181,14 +181,14 @@ public class Info extends Configuration {
 					"Если игрок получил /op [ник], то запрещённое право будет: 'minecraft.op'.",
 			})
 			@Key("on-dangerous-permissions")
-			public static String onDangerousPermissions = "Игрок {player} попытался получить опасное право {permission} на сервере {name} #{id} и был заблокирован!";
+			public static String onDangerousPermissions = "Игрок <player> попытался получить опасное право <permission> на сервере <name> #<id> и был заблокирован!";
 
 			@Comment({
 					"",
 					"Если был включён вайтлист при включении сервера.",
 			})
 			@Key("is-whitelist-enabled")
-			public static String isWhitelistEnabled = "Сервер {name} #{id} находится на тех. работах.";
+			public static String isWhitelistEnabled = "Сервер <name> #<id> находится на тех. работах.";
 
 			@Comment({
 					"",
@@ -261,9 +261,9 @@ public class Info extends Configuration {
 				public Header header = new Header();
 				public static class Header implements ConfigurationSection {
 					@Key("added")
-					public static String added = "Новое наказание ({type})";
+					public static String added = "Новое наказание (<type>)";
 					@Key("removed")
-					public static String removed = "Наказание снято ({type})";
+					public static String removed = "Наказание снято (<type>)";
 				}
 				@Key("date")
 				public Date date = new Date();

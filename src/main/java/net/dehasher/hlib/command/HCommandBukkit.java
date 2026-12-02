@@ -6,6 +6,7 @@ import net.dehasher.hlib.*;
 import net.dehasher.hlib.config.Info;
 import net.dehasher.hlib.controller.StorageController;
 import net.dehasher.hlib.data.Permission;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.entity.Player;
@@ -54,7 +55,7 @@ public abstract class HCommandBukkit extends BukkitCommand {
 
 	@SuppressWarnings("DuplicatedCode")
 	@Override
-	public final boolean execute(@NonNull CommandSender sender, @NonNull String alias, String[] arguments) {
+	public final boolean execute(@NonNull CommandSender sender, @NonNull String alias, String @NonNull [] arguments) {
 		String key = getSenderName(sender);
 		getCount().putIfAbsent(key, 0);
 		int count = getCount().get(key);
@@ -66,8 +67,8 @@ public abstract class HCommandBukkit extends BukkitCommand {
 
 		if (isPlayer(sender)) {
 			if (Cooldowner.inCooldown(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND) && !Tools.isPerm(sender, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
-				Informer.send(sender, StorageController.getCommandCooldownMessage()
-						.replace("{time}", DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND))));
+				String time = DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND));
+				Informer.send(sender, Color.componentFor(sender, StorageController.getCommandCooldownMessage(), Placeholder.component("time", Color.component(time))));
 				return false;
 			}
 
@@ -96,7 +97,7 @@ public abstract class HCommandBukkit extends BukkitCommand {
 	protected abstract List<String> tab(CommandSender sender, String alias, String[] arguments);
 
 	@Override
-	public @NonNull List<String> tabComplete(@NonNull CommandSender sender, @NonNull String alias, String[] arguments) throws IllegalArgumentException {
+	public @NonNull List<String> tabComplete(@NonNull CommandSender sender, @NonNull String alias, String @NonNull [] arguments) throws IllegalArgumentException {
 		return tab(sender, alias, arguments);
 	}
 

@@ -11,7 +11,7 @@ if (Plugin.WORLD_GUARD.isEnabled()) {
 	boolean allowed = WorldGuardHook.canBuild(player, location);
 
 	if (!allowed) {
-		Informer.send(player, Informer.component("&cЗдесь нельзя строить"));
+		Informer.send(player, Color.component("<red>Здесь нельзя строить"));
 	}
 }
 ```
@@ -91,11 +91,12 @@ HLib 6.25 предоставляет `net.dehasher.hlib.TelegramClient` с ко�
 ## PlaceholderAPI
 
 ```java
-String message = PlaceholderAPIHook.setPlaceholders(player, "&aИгрок: %player_name%");
-Informer.send(player, Informer.component(message));
+Informer.send(player, Color.componentFor(player, "<green>Игрок: <papi:player_name>"));
 ```
 
-Hook проверяет `Plugin.PLACEHOLDER_API.isEnabled()` до обращения к PlaceholderAPI. Если плагин отсутствует, исходная строка или список возвращается без изменений. Поэтому обычные `ItemBuilder`, строковые сообщения, title и action bar в `Informer` могут работать без PlaceholderAPI; незаменённые `%...%` при этом сохраняются в тексте.
+Шаблоны используют `<papi:идентификатор>`. Идентификатор может содержать точки, например `<papi:example.group_name>`. Неизвестный тег сохраняется в тексте. В одном разборе шаблона каждое имя запрашивается у расширения один раз. Расширение возвращает значение по стандартному внешнему контракту PlaceholderAPI. HLib вставляет его как компонент и сохраняет цвета, переданные расширением через `§`. События MiniMessage из результата расширения не исполняются. Для строкового результата собственного расширения доступен `PlaceholderAPIHook.output(component)`. Если расширение показывает отсутствие значения красным дефисом, `PlaceholderAPIHook.none()` возвращает дефис со сбросом цвета для следующего фрагмента строки.
+
+`PlaceholderAPIHook.setPlaceholders(player, input)` делает один проход для машинных строк, например идентификатора материала. Для команды `renderCommand(player, command)` проверяет подстановки в аргументах, запрещает динамический первый токен и возвращает `null`, если значение выходит за допустимые символы аргумента. Если код заменяет локальные параметры до вызова, передайте оба варианта в `renderCommand(player, template, command)` для сравнения исходного и итогового адресата. У `cmi titlemsg <цель> <текст>` отдельно преобразуется показываемый текст, включая переносы строк. Если цель содержит подстановку, её итоговое значение должно быть именем игрока из 3–16 латинских букв, цифр или подчёркиваний. Динамическая цель `all` отклоняется. Теги глифов и сдвигов из шаблона сохраняются для обработки Nexo после отправки CMI, в том числе внутри градиента. Цвета из результата PlaceholderAPI допускаются. Если результат содержит управляющий синтаксис внешней команды или другой неподдерживаемый символ, заголовок отклоняется целиком. Команду с результатом `null` пропускают.
 
 Расширения placeholders устанавливаются отдельно. Для корректного порядка загрузки объявляйте используемую интеграцию в descriptor своего плагина; на Paper также обеспечьте доступ к её classpath.
 
@@ -126,13 +127,15 @@ if (!Plugin.WORLD_GUARD.isEnabled()) {
 }
 
 if (WorldGuardHook.inRegion(location, "spawn")) {
-	Informer.send(player, Informer.component("&eВы на спавне"));
+	Informer.send(player, Color.component("<yellow>Вы на спавне"));
 }
 ```
 
 `inGlobal(location)` означает отсутствие применимых локальных regions, а не наличие объекта `__global__`. Custom flags регистрируйте в правильной фазе загрузки WorldGuard и обрабатывайте `FlagConflictException`.
 
 ## ItemsAdder и Nexo
+
+Для значка из ресурс-пака передайте в `Color.componentFor(player, template)` тег `<glyph:ID>` с точным идентификатором из конфигурации Nexo. Например, глиф с ID `left-click` записывается как `<glyph:left-click>`. Имя расширения `nexo` относится к интерфейсу PlaceholderAPI. Заголовки `Menu`, имена и описания `ItemBuilder` поддерживают прямые теги глифов и сдвига, например `<shift:-18><glyph:menu_items>`. [Документация Nexo](https://docs.nexomc.com/compatibility/placeholderapi)
 
 `ItemBuilder.setMaterial("namespace:id", player)` пытается разрешить предмет сначала через ItemsAdder, затем через Nexo. Registry контента может быть ещё не готов сразу после включения плагина.
 
