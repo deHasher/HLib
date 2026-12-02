@@ -12,6 +12,8 @@ import net.dehasher.hlib.hook.NexoHook;
 import net.dehasher.hlib.hook.PlaceholderAPIHook;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -34,7 +36,6 @@ import java.util.stream.Stream;
 public final class Color {
 
 	private static final char SECTION_MARKER = Character.MIN_LOW_SURROGATE;
-	private static final String PLAIN_DECORATIONS = "<!bold><!italic><!underlined><!strikethrough><!obfuscated>";
 	private static final MiniMessage MINI_MESSAGE = MiniMessage.builder().emitVirtuals(false).build();
 
 	@Getter
@@ -177,7 +178,7 @@ public final class Color {
 
 	public static Component playerComponent(String text) {
 		String clean = stripRawPlayerPlaceholders(text, null);
-		Component component = deserialize(PLAYER_TEXT, playerMarkup(clean));
+		Component component = Legacy.playerText(clean);
 		if (clean.indexOf('<') < 0 || clean.indexOf(':') < 0) return component;
 		BitSet removed = new BitSet();
 		stripRawPlayerPlaceholders(plain(component), removed);
@@ -197,71 +198,18 @@ public final class Color {
 		return component.children(component.children().stream().map(child -> removePlayerText(child, removed, offset)).toList());
 	}
 
-	private static String playerMarkup(String text) {
-		if (text.indexOf('&') < 0 && text.indexOf('§') < 0 && !text.contains("{#")) return text;
-		boolean scoped = text.contains("</");
-		return CompiledPattern.PLAYER_LEGACY_FORMAT.matcher(text).replaceAll(match ->
-				Matcher.quoteReplacement(tagBoundary(text, match.start()) + playerFormat(match.group(), scoped)));
-	}
-
-	private static String tagBoundary(String text, int offset) {
-		int start = offset;
-		while (start > 0 && text.charAt(start - 1) == '\\') start--;
-		return (offset - start) % 2 == 0 ? "" : "\\";
-	}
-
-	private static String playerFormat(String token, boolean scoped) {
-		if (token.length() == 2) {
-			LegacyFormat format = Objects.requireNonNull(LegacyComponentSerializer.parseChar(Character.toLowerCase(token.charAt(1))));
-			TextColor color = format.color();
-			if (color != null) return playerColorTag(color.asHexString(), scoped);
-			if (format.decoration() != null) return "<" + format.decoration() + ">";
-			return scoped ? playerColorTag("#ffffff", true) : "<reset>";
-		}
-		if (token.charAt(0) == '{' && token.charAt(8) == '>') return playerGradient(token, scoped);
-		return playerColorTag(playerHex(token), scoped);
-	}
-
-	private static String playerColorTag(String color, boolean scoped) {
-		return scoped ? "<" + color + ">" + PLAIN_DECORATIONS : "<reset><" + color + ">";
-	}
-
-	private static String playerGradient(String token, boolean scoped) {
-		int end = token.length() - 10;
-		EnumSet<TextDecoration> decorations = EnumSet.noneOf(TextDecoration.class);
-		String body = CompiledPattern.PLAYER_LEGACY_CODE.matcher(token.substring(10, end)).replaceAll(match -> {
-			if (match.group().length() == 2) {
-				LegacyFormat format = Objects.requireNonNull(LegacyComponentSerializer.parseChar(Character.toLowerCase(match.group().charAt(1))));
-				TextDecoration decoration = format.decoration();
-				if (decoration != null) decorations.add(decoration);
-			}
-			return "";
-		});
-		if (body.isEmpty()) return "";
-		StringBuilder styles = new StringBuilder();
-		decorations.forEach(decoration -> styles.append('<').append(decoration).append('>'));
-		String lastColor = token.substring(end + 1, end + 8);
-		return (scoped ? PLAIN_DECORATIONS : "<reset>") + "<gradient:" + token.substring(1, 8) + ":" + lastColor + ">" + styles
-				+ body + tagBoundary(body, body.length()) + "</gradient>" + playerColorTag(lastColor, scoped) + styles;
-	}
-
-	private static String playerHex(String token) {
-		if (token.charAt(1) == '#') return token.substring(1, 8);
-		StringBuilder hex = new StringBuilder("#");
-		for (int index = 3; index < token.length(); index += 2) hex.append(token.charAt(index));
-		return hex.toString();
-	}
-
 	public static Color getPlayerColor(String value) {
 		if (value == null || value.isEmpty()) return null;
 		String token = value.length() == 1 ? "&" + value : value;
-		if (CompiledPattern.PLAYER_LEGACY_CODE.matches(token)) {
+		Matcher formatToken = CompiledPattern.LEGACY_TEXT_FORMAT_TOKEN.matcher(token);
+		if (formatToken.matches()) {
+			if (formatToken.start("gradient") >= 0) return null;
 			if (token.length() == 2) {
 				LegacyFormat format = Objects.requireNonNull(LegacyComponentSerializer.parseChar(Character.toLowerCase(token.charAt(1))));
 				TextColor color = format.color();
 				return color == null ? null : lookup(color.toString());
 			}
-			return get(playerHex(token));
+			return get(Legacy.hexDigits(token));
 		}
 		Color color = lookup(value);
 		return color != null && color.getRed() != null ? color : null;
@@ -356,14 +304,14 @@ public final class Color {
 	private static String cleanPlayerPlaceholders(String input, BitSet removed) {
 		String clean = stripRawPlayerPlaceholders(input, removed);
 		if (clean.indexOf('<') < 0 || clean.indexOf(':') < 0) return clean;
-		String visible = plain(deserialize(PLAYER_TEXT, playerMarkup(clean)));
+		String visible = plain(Legacy.playerText(clean));
 		BitSet hidden = new BitSet();
 		String expected = stripRawPlayerPlaceholders(visible, hidden);
 		if (hidden.isEmpty()) return clean;
 		BitSet masked = maskedPlayerRanges(clean, visible, hidden);
 		if (masked == null) return null;
 		String candidate = retainedPlayerText(clean, masked, 0);
-		if (!candidate.equals(stripRawPlayerPlaceholders(candidate, null)) || !expected.equals(plain(deserialize(PLAYER_TEXT, playerMarkup(candidate))))) return null;
+		if (!candidate.equals(stripRawPlayerPlaceholders(candidate, null)) || !expected.equals(plain(Legacy.playerText(candidate)))) return null;
 		if (removed != null) {
 			int index = 0;
 			for (int source = removed.nextClearBit(0); source < input.length(); source = removed.nextClearBit(source + 1)) {
@@ -475,7 +423,7 @@ public final class Color {
 	}
 
 	private static Component deserialize(MiniMessage parser, String template, TagResolver... tags) {
-		if (template.indexOf('§') < 0 || !CompiledPattern.COLOR.find(template)) return parser.deserialize(template, tags);
+		if (template.indexOf('§') < 0 || !CompiledPattern.SECTION_SIGN_FORMAT_CODE.find(template)) return parser.deserialize(template, tags);
 		String protectedTemplate = template.replace('§', SECTION_MARKER);
 		Component parsed = parser.deserialize(protectedTemplate, tags);
 		GsonComponentSerializer serializer = GsonComponentSerializer.gson();
@@ -562,6 +510,146 @@ public final class Color {
 				strings.put(name, value.getAsString());
 			});
 			return strings;
+		}
+	}
+
+	public static final class Legacy {
+		private static final LegacyComponentSerializer SERIALIZER = LegacyComponentSerializer.builder()
+				.character('§').hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+		private static final Style RESET_STYLE = Style.style(builder -> {
+			builder.color(NamedTextColor.WHITE);
+			Stream.of(TextDecoration.values()).forEach(decoration -> builder.decoration(decoration, false));
+		});
+		private static final String PLAIN_DECORATIONS = "<!bold><!italic><!underlined><!strikethrough><!obfuscated>";
+
+		private Legacy() {}
+
+		public static String set(String text) {
+			return normalize(text, false);
+		}
+
+		public static String clear(String text) {
+			return CompiledPattern.SECTION_SIGN_FORMAT_CODE.matcher(set(text)).replaceAll("");
+		}
+
+		public static Component setComponent(String text) {
+			return read(set(text));
+		}
+
+		public static String serialize(Component component) {
+			return SERIALIZER.serialize(component);
+		}
+
+		private static String normalize(String text, boolean playerMarkup) {
+			if (text.indexOf('&') < 0 && text.indexOf('§') < 0 && !text.contains("{#")) return text;
+			return CompiledPattern.LEGACY_TEXT_FORMAT_TOKEN.matcher(text).replaceAll(match -> {
+				String token = match.group();
+				if (token.length() == 2) return "§" + Character.toLowerCase(token.charAt(1));
+				if (match.start("gradient") >= 0) {
+					String gradient = gradient(token, playerMarkup);
+					if (playerMarkup && !gradient.isEmpty()) gradient = tagBoundary(text, match.start()) + gradient;
+					return Matcher.quoteReplacement(gradient);
+				}
+				return rgb(hexDigits(token));
+			});
+		}
+
+		private static String hexDigits(String token) {
+			if (token.charAt(1) == '#') return token.substring(2, 8).toLowerCase();
+			StringBuilder hex = new StringBuilder(6);
+			for (int index = 3; index < token.length(); index += 2) hex.append(Character.toLowerCase(token.charAt(index)));
+			return hex.toString();
+		}
+
+		private static String rgb(String digits) {
+			StringBuilder code = new StringBuilder("§x");
+			for (int i = 0; i < digits.length(); i++) code.append('§').append(digits.charAt(i));
+			return code.toString();
+		}
+
+		private static String gradient(String token, boolean playerMarkup) {
+			int end = token.length() - 10;
+			String first = token.substring(2, 8);
+			String last = token.substring(end + 2, end + 8);
+			StringBuilder styles = new StringBuilder();
+			String body = CompiledPattern.LEGACY_TEXT_FORMAT_TOKEN.matcher(token.substring(10, end)).replaceAll(match -> {
+				char code = Character.toLowerCase(match.group().charAt(1));
+				if (match.group().length() == 2 && "klmno".indexOf(code) >= 0 && styles.indexOf("§" + code) < 0) styles.append('§').append(code);
+				return "";
+			});
+			if (body.isEmpty()) return "";
+			if (playerMarkup && body.indexOf('<') >= 0) {
+				return PLAIN_DECORATIONS + "<gradient:#" + first + ":#" + last + ">" + styles
+						+ body + tagBoundary(body, body.length()) + "</gradient>" + rgb(last.toLowerCase()) + styles;
+			}
+			int startRGB = Integer.parseInt(first, 16);
+			int endRGB = Integer.parseInt(last, 16);
+			int steps = Math.max(1, body.codePointCount(0, body.length()) - 1);
+			StringBuilder result = new StringBuilder();
+			if (playerMarkup) result.append(PLAIN_DECORATIONS).append(styles);
+			String digits = first;
+			for (int offset = 0, index = 0; offset < body.length(); index++) {
+				int character = body.codePointAt(offset);
+				int color = 0;
+				for (int shift = 16; shift >= 0; shift -= 8) {
+					int start = startRGB >> shift & 255;
+					int finish = endRGB >> shift & 255;
+					int value = (int) (((long) start * (steps - index) + (long) finish * index) / steps);
+					color = (color << 8) | value;
+				}
+				digits = HexFormat.of().toHexDigits(color, 6);
+				if (playerMarkup) {
+					result.append("<color:#").append(digits).append('>');
+					if (character == '\\') result.append('\\');
+					result.appendCodePoint(character).append("</color>");
+				} else result.append(rgb(digits)).append(styles).appendCodePoint(character);
+				offset += Character.charCount(character);
+			}
+			if (playerMarkup) result.append(rgb(digits)).append(styles);
+			return result.toString();
+		}
+
+		private static Component read(String normalized) {
+			if (normalized.indexOf('§') < 0) return Component.text(normalized);
+			Matcher code = CompiledPattern.SECTION_SIGN_FORMAT_CODE.matcher(normalized);
+			while (code.find()) {
+				if (code.start("styleReset") < 0) continue;
+				Component before = SERIALIZER.deserialize(normalized.substring(0, code.start()));
+				Component after = SERIALIZER.deserialize(normalized.substring(code.start()));
+				return before.append(Component.text().style(RESET_STYLE).append(after)).compact();
+			}
+			return SERIALIZER.deserialize(normalized);
+		}
+
+		private static Component playerText(String text) {
+			int opening = text.indexOf('<');
+			while (opening >= 0 && text.startsWith("<}", opening)) opening = text.indexOf('<', opening + 2);
+			if (opening < 0) return setComponent(text);
+			String normalized = normalize(text, true);
+			boolean scoped = normalized.contains("</");
+			String markup = CompiledPattern.SECTION_SIGN_FORMAT_CODE.matcher(normalized).replaceAll(match -> {
+				String token = match.group();
+				String tag;
+				if (token.length() == 2) {
+					LegacyFormat format = LegacyComponentSerializer.parseChar(Character.toLowerCase(token.charAt(1)));
+					if (format == null) return token;
+					TextColor color = format.color();
+					if (format.decoration() != null) tag = "<" + format.decoration() + ">";
+					else tag = colorTag(color != null ? color.asHexString() : "#ffffff", scoped);
+				} else tag = colorTag("#" + hexDigits(token), scoped);
+				return Matcher.quoteReplacement(tagBoundary(normalized, match.start()) + tag);
+			});
+			return deserialize(PLAYER_TEXT, markup);
+		}
+
+		private static String colorTag(String hex, boolean scoped) {
+			return (scoped ? "" : "<reset>") + "<" + hex + ">" + PLAIN_DECORATIONS;
+		}
+
+		private static String tagBoundary(String text, int offset) {
+			int start = offset;
+			while (start > 0 && text.charAt(start - 1) == '\\') start--;
+			return (offset - start) % 2 == 0 ? "" : "\\";
 		}
 	}
 

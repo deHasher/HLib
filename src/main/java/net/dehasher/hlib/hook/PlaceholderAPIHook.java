@@ -8,7 +8,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.jetbrains.annotations.Nullable;
 import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.Map;
@@ -20,18 +20,15 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 
 public class PlaceholderAPIHook {
-	private static final LegacyComponentSerializer EXTERNAL_TEXT = LegacyComponentSerializer.builder()
-			.character('§').hexColors().useUnusualXRepeatedCharacterHexFormat().build();
-
 	private static final TagResolver CMI_NEXO = TagResolver.resolver(deferredNexoTag("glyph", Set.of("g", "glyph")), deferredNexoTag("shift", Set.of("shift")));
-	private static final String NONE = EXTERNAL_TEXT.serialize(Component.text("-", NamedTextColor.RED)) + LegacyComponentSerializer.SECTION_CHAR + "r";
+	private static final String NONE = Color.Legacy.serialize(Component.text("-", NamedTextColor.RED)) + "§r";
 
 	public static String none() {
 		return NONE;
 	}
 
 	public static String output(Component component) {
-		return EXTERNAL_TEXT.serialize(component);
+		return Color.Legacy.serialize(component);
 	}
 
 	public static TagResolver resolver(Player player) {
@@ -44,8 +41,8 @@ public class PlaceholderAPIHook {
 			StringBuilder key = new StringBuilder(args.popOr("Missing PlaceholderAPI identifier").value());
 			while (args.hasNext()) key.append(":").append(args.pop().value());
 			return values.computeIfAbsent(key.toString(), identifier -> {
-				String value = resolve(player, identifier);
-				Component component = value.indexOf('§') >= 0 ? EXTERNAL_TEXT.deserialize(value) : Component.text(value);
+				String value = request(player, identifier);
+				Component component = value == null ? Component.text("<papi:" + identifier + ">") : Color.playerComponent(value);
 				inspect.accept(component);
 				return Tag.selfClosingInserting(component);
 			});
@@ -53,10 +50,15 @@ public class PlaceholderAPIHook {
 	}
 
 	private static String resolve(Player player, String key) {
+		String value = request(player, key);
+		return value == null ? "<papi:" + key + ">" : value;
+	}
+
+	private static @Nullable String request(Player player, String key) {
+		if (!Plugin.PLACEHOLDER_API.isEnabled() || key.indexOf('%') >= 0) return null;
 		String token = "%" + key + "%";
-		if (!Plugin.PLACEHOLDER_API.isEnabled() || key.indexOf('%') >= 0) return "<papi:" + key + ">";
 		String value = PlaceholderAPI.setPlaceholders(player, token);
-		return token.equals(value) ? "<papi:" + key + ">" : value;
+		return token.equals(value) ? null : value;
 	}
 
 	public static String renderCommand(Player player, String command) {
@@ -87,7 +89,7 @@ public class PlaceholderAPIHook {
 			String target = output.toString().stripTrailing();
 			target = target.substring(target.lastIndexOf(' ') + 1);
 			boolean dynamicTarget = !originalTitle.group(2).equals(target) || CompiledPattern.PAPI_TAG.find(title.group(2));
-			if (dynamicTarget && (!CompiledPattern.PLAYER.matches(target) || target.equalsIgnoreCase("all"))) return null;
+			if (dynamicTarget && (!CompiledPattern.PLAYER_NAME.matches(target) || target.equalsIgnoreCase("all"))) return null;
 			AtomicBoolean valid = new AtomicBoolean(true);
 			TagResolver placeholdersForTitle = resolver(player, value -> {
 				if (!CompiledPattern.CMI_TITLE_LITERAL.matches(Color.plain(value))) valid.set(false);

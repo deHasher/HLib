@@ -196,7 +196,7 @@ public class DateTimeFormatter {
 	}
 
 	public static Long getMillisFromCustomString(String input) {
-		if (!CompiledPattern.CUSTOM_TIME_FORMAT.matches(input)) return null;
+		if (!CompiledPattern.DURATION_WITH_UNIT.matches(input)) return null;
 
 		char unit = input.charAt(input.length() - 1);
 		String numberPart = input.substring(0, input.length() - 1);

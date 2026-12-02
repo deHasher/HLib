@@ -296,7 +296,7 @@ public class Tools {
 	// Проверяем строку на кириллицу.
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
 	public static boolean isCyrillic(String input) {
-		return CompiledPattern.CYRILLIC.matches(input);
+		return CompiledPattern.TEXT_WITH_CYRILLIC.matches(input);
 	}
 
 	// Генерируем массив get/post.
@@ -376,12 +376,12 @@ public class Tools {
 	// Проверка ника на корректность.
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
 	public static boolean validateNickname(String player) {
-		return CompiledPattern.PLAYER.matches(player);
+		return CompiledPattern.PLAYER_NAME.matches(player);
 	}
 
 	// Проверка айпи на корректность.
 	public static boolean validateIP(String ip) {
-		return CompiledPattern.IP.matches(ip);
+		return CompiledPattern.IPV4_DOTTED_QUAD.matches(ip);
 	}
 
 	// Удаляем последние символы в строке.
@@ -557,7 +557,7 @@ public class Tools {
 		if (jsonObject == null || !jsonObject.has("id")) return null;
 
 		String id = jsonObject.get("id").getAsString();
-		String formattedUUID = id.replaceFirst(CompiledPattern.UUID.getValue().pattern(), "$1-$2-$3-$4-$5");
+		String formattedUUID = CompiledPattern.UNDASHED_UUID_GROUPS.matcher(id).replaceFirst("$1-$2-$3-$4-$5");
 
 		return UUID.fromString(formattedUUID);
 	}
