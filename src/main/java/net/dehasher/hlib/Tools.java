@@ -496,9 +496,9 @@ public class Tools {
 			if (packagePath == null) packagePath = plugin.getClass().getPackage().getName();
 			if (className == null) className = command;
 			Class<?> clazz = classLoader.loadClass(join(customPath ? "." : ".command.", packagePath, className));
-			Constructor<?> constructor = clazz.getDeclaredConstructor(Object.class, String.class, List.class, int.class, int.class);
+			Constructor<?> constructor = clazz.getDeclaredConstructor(String.class, List.class, int.class, int.class);
 			constructor.setAccessible(true);
-			Object instance = constructor.newInstance(plugin, command, aliases, cooldown, limit);
+			Object instance = constructor.newInstance(command, aliases, cooldown, limit);
 			if (Platform.get().isProxy()) {
 				HLib.getProxy().getCommandManager().register(HLib.getProxy().getCommandManager()
 						.metaBuilder(command)

@@ -407,6 +407,8 @@ public enum Permission implements PermissionNode {
 }
 ```
 
+`Tools.registerCommand(plugin, command, aliases, cooldown, limit)` создаёт команду через конструктор `(String name, List<String> aliases, int cooldown, int limit)` без объекта плагина. Конкретный подкласс сам передаёт своё право в базовый конструктор. Аргумент `plugin` у регистратора сохраняется: он определяет classloader и пакет по умолчанию, владельца команды Velocity и namespace регистрации Bukkit. Конструктор с прежним первым аргументом `Object plugin` больше не поддерживается; обновите сигнатуры своих команд вместе с библиотекой.
+
 В подклассе команды вызовите `super(Permission.EXAMPLE_COMMAND_ACTION, name, aliases, cooldown, limit)`. `getPermissionNode()` возвращает переданный типизированный узел, `getPermission()` — его строковое значение. Узел команды неизменяем; Bukkit `setPermission(String)` принимает только прежнее значение, попытка заменить его вызывает `IllegalArgumentException`. Для проверок прав и подсказок можно использовать `Tools.isPerm(sender, getPermissionNode())`.
 
 `Tools.isPerm` принимает любой `PermissionNode` и сохраняет прежнюю семантику: консоль разрешена, `null`-игрок запрещён, затем проверяется node с необязательными суффиксами. Флаг `isAdminSkip == true` запрещает fallback через `info.yml` → `admins`; при `false` он доступен, если обычная проверка не дала право. `null` вместо узла у игрока означает только проверку списка `admins`. Константы не регистрируют права в Bukkit и не задают права по умолчанию. Сохраняйте строковый node, а не порядковый номер enum; поиск строки в локальном каталоге, если он нужен, реализует сам плагин.
