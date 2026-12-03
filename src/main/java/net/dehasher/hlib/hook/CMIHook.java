@@ -9,6 +9,7 @@ import net.Zrips.CMILib.Colors.CMICustomColors;
 import net.dehasher.hlib.Scheduler;
 import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.data.Permission;
+import net.dehasher.hlib.api.PermissionNode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import java.util.List;
@@ -97,7 +98,7 @@ public class CMIHook {
 		return checkOverdrawn(player, Permission.CMI_COMMAND_WALKSPEED, walk, limit) || checkOverdrawn(player, Permission.CMI_COMMAND_FLYSPEED, fly, limit);
 	}
 
-	private static boolean checkOverdrawn(Player player, Permission permission, int speed, int limit) {
+	private static boolean checkOverdrawn(Player player, PermissionNode permission, int speed, int limit) {
 		if (speed < limit) return false;
 		for (int i = speed; i <= 10; i++) {
 			if (Tools.isPerm(player, permission, i)) return false;

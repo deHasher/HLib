@@ -1,4 +1,4 @@
-package net.dehasher.hlib.command;
+package net.dehasher.hlib.api.command;
 
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
@@ -12,10 +12,13 @@ import net.dehasher.hlib.Informer;
 import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.config.Info;
 import net.dehasher.hlib.controller.StorageController;
+import net.dehasher.hlib.data.Cooldown;
 import net.dehasher.hlib.data.Permission;
+import net.dehasher.hlib.api.PermissionNode;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -24,7 +27,7 @@ import java.util.stream.Collectors;
 @Getter
 public abstract class HCommandVelocity implements SimpleCommand {
 	private String commandName;
-	private String permission;
+	private final PermissionNode permissionNode;
 	private int cooldown;
 	private int limit;
 	private final Map<String, Integer> count = new ConcurrentHashMap<>();
@@ -32,7 +35,9 @@ public abstract class HCommandVelocity implements SimpleCommand {
 	@Getter
 	private static Set<HCommandVelocity> registeredCommands = ConcurrentHashMap.newKeySet();
 
-	protected HCommandVelocity(Object plugin, String name, List<String> aliases, int cooldown, int limit) {
+	protected HCommandVelocity(PermissionNode permission, String name, List<String> aliases, int cooldown, int limit) {
+		Objects.requireNonNull(permission, "permission");
+		super();
 		this.aliases = aliases
 				.stream()
 				.map(String::toLowerCase)
@@ -40,9 +45,13 @@ public abstract class HCommandVelocity implements SimpleCommand {
 		registeredCommands.add(this);
 
 		setCommandName(name);
-		setPermission(Tools.join(".command.", plugin.getClass().getSimpleName().toLowerCase().replace("loader", ""), getCommandName().toLowerCase()));
+		this.permissionNode = permission;
 		setCooldown(cooldown);
 		setLimit(limit);
+	}
+
+	public String getPermission() {
+		return getPermissionNode().getValue();
 	}
 
 	@SuppressWarnings("DuplicatedCode")
@@ -54,14 +63,14 @@ public abstract class HCommandVelocity implements SimpleCommand {
 		getCount().putIfAbsent(key, 0);
 		int count = getCount().get(key);
 
-		if (!Tools.isPerm(source, Permission.getEnum(getPermission()))) {
+		if (!Tools.isPerm(source, getPermissionNode())) {
 			Informer.send(source, StorageController.getNoPermMessage());
 			return;
 		}
 
 		if (isPlayer(source)) {
-			if (Cooldowner.inCooldown(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND) && !Tools.isPerm(source, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
-				String time = DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND));
+			if (Cooldowner.inCooldown(Cooldowner.key(key, getPermission()), Cooldown.SYSTEM_COMMAND) && !Tools.isPerm(source, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
+				String time = DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldown.SYSTEM_COMMAND));
 				Informer.send(source, Color.componentFor(source, StorageController.getCommandCooldownMessage(), Placeholder.component("time", Color.component(time))));
 				return;
 			}
@@ -75,7 +84,7 @@ public abstract class HCommandVelocity implements SimpleCommand {
 		if (run(invocation)) {
 			if (getLimit() > 0) getCount().merge(key, 1, Integer::sum);
 			if (getCooldown() > 0 && !Tools.isPerm(invocation.source(), Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
-				Cooldowner.start(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND, getCooldown());
+				Cooldowner.start(Cooldowner.key(key, getPermission()), Cooldown.SYSTEM_COMMAND, getCooldown());
 			}
 		}
 	}

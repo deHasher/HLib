@@ -15,7 +15,7 @@ HLib — публичная библиотека-плагин с общим API 
 - MiniMessage, RGB-цвета и градиенты, Adventure `Component`, сообщения, title, action bar и boss bar.
 - Единый async-планировщик для Paper/Bukkit и Velocity, а также sync-задачи для Bukkit.
 - Типизированные YAML-конфигурации с ключами, комментариями и значениями по умолчанию.
-- Создание `ItemStack`, custom model data, item model, NBT и адаптеры ItemsAdder/Nexo.
+- Создание `ItemStack`, custom model data, item model, NBT и адаптер Nexo.
 - Инвентарные меню Paper с кнопками из `ItemBuilder` или `ItemStack`, обработкой кликов и пагинацией.
 - Пулы MySQL/MariaDB и Redis, prepared queries, batch и generated keys.
 - Адаптеры LuckPerms, Vault, WorldGuard, WorldEdit, TAB, CMI, PlaceholderAPI и других плагинов.
@@ -128,10 +128,10 @@ public final class JoinListener implements Listener {
 
 ## Важные особенности
 
-- PlaceholderAPI необязателен: без него `PlaceholderAPIHook` возвращает исходный текст. Предметы из ItemsAdder/Nexo требуют соответствующего плагина.
+- PlaceholderAPI необязателен: без него `PlaceholderAPIHook` возвращает исходный текст. Предметы из Nexo требуют установленного Nexo.
 - Конфигурации работают через встроенный `StandaloneConfigurationProvider` или вашу реализацию `ConfigurationProvider`.
 - Подключения MySQL/Redis создаёт использующий их плагин; SQL-запросы выполняются синхронно.
-- `HCommand*` ограничены фиксированным enum `Permission`; для собственных прав используйте API команд платформы.
+- Классы `HCommand*` находятся в `net.dehasher.hlib.api.command` и принимают явно переданный `PermissionNode`. После смены пакета обновите импорты и пересоберите потребителей.
 - Hook-классы не заменяют сторонние плагины: прямые API-интеграции требуют их классы на сервере и в compile classpath.
 - На любой ОС, кроме Windows, HLib проверяет обновление при загрузке. Недоступный сервис приводит к остановке платформы; найденная новая версия автоматически скачивается поверх текущего JAR, после чего платформа также останавливается. `Updater.run(file)` читает ключ загрузки из корневого ресурса `hash` самого обновляемого JAR; отдельный файл конфигурации для него не создаётся.
 - PacketEvents устанавливается отдельным плагином; HLib использует нативные wrappers PacketEvents и не содержит собственных packet wrappers. Версию API фиксирует dependency_version_packetevents.

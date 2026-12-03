@@ -30,6 +30,7 @@ public enum Plugin {
 	HCONTRACTS("HContracts"),
 	HCORE("HCore"),
 	HCOSMETIC("HCosmetic"),
+	HHEADS("HHeads"),
 	HMARRY("HMarry"),
 	HPARKOUR("HParkour"),
 	HPROTECT("HProtect"),
@@ -37,8 +38,6 @@ public enum Plugin {
 	HSEX("HSex"),
 	HTOKENS("HTokens"),
 	HOLOGRAPHIC_DISPLAYS("HolographicDisplays"),
-	ITEM_JOIN("ItemJoin"),
-	ITEMS_ADDER("ItemsAdder"),
 	LIBS_DISGUISES("LibsDisguises"),
 	LITE_BANS("LiteBans"),
 	LUCK_PERMS("LuckPerms"),
@@ -88,7 +87,6 @@ public enum Plugin {
 
 	@Getter
 	public enum Loaded {
-		ITEMS_ADDER,
 		NEXO;
 
 		@Setter(AccessLevel.PRIVATE)

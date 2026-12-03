@@ -22,7 +22,7 @@
 | `Experience` | Расчёт и изменение опыта Bukkit-игрока | Основной; Bukkit API |
 | `HLibCfg` | Каталог собственных файлов конфигурации HLib | Внутренний |
 | `Informer` | Сообщения, broadcast, title, action bar и HTTP helpers с заголовками | Основной; поведение зависит от платформы и типа сообщения; HTTP синхронный |
-| `ItemBuilder` | Создание и изменение `ItemStack` | Основной для Paper; PlaceholderAPI используется при наличии |
+| `ItemBuilder` | Создание и копирование `ItemStack`, профили голов, типизированные метаданные, PDC, NBT и data components | Основной для Paper; [контракт и примеры](Core-API#предметы); PlaceholderAPI используется при наличии |
 | `Locationer` | Центр и сравнение блоков, направления, повороты и 2D-дистанция | Основной; Bukkit API |
 | `Menu`, `Menu.Click` | Персональное инвентарное окно, иконки и действия по слотам и типам клика | Основной для Paper. [Примеры](Menus) |
 | `MenuPage<T>` | Страницы списка в текущем окне, навигация и обновление данных | Создаётся через `Menu.pagination(...)` |
@@ -42,11 +42,13 @@
 
 ## Команды
 
+Все четыре класса находятся в пакете `net.dehasher.hlib.api.command`; вложенные типы `HCommandPreflight` перемещены вместе с ним.
+
 | Класс | Назначение | Статус и важные условия |
 | --- | --- | --- |
-| `HCommandBukkit` | Базовый класс Bukkit-команды с cooldown, лимитом и `canExecute` | Специализированный; объект нужно отдельно зарегистрировать в Bukkit, permission должен существовать в `Permission`; `canExecute` по умолчанию разрешает действие и переопределяется для предварительной доменной проверки |
-| `HCommandPreflight` | Предварительная проверка настроенных Bukkit-команд перед внешним действием | `command.HCommandPreflight.prepare(CommandSender, List<String>)` и `Prepared.check()` на main thread; результаты `ALLOWED`/`DENIED`/`UNAVAILABLE`, снимок команд и вызов их `canExecute`; команды не выполняются |
-| `HCommandVelocity` | Аналогичная основа для `SimpleCommand` | Специализированный; нужны регистрация в Velocity и существующий элемент `Permission` |
+| `HCommandBukkit` | Базовый класс Bukkit-команды с cooldown, лимитом и `canExecute` | Специализированный; объект нужно отдельно зарегистрировать в Bukkit, permission явно передаётся как `PermissionNode`; `canExecute` по умолчанию разрешает действие и переопределяется для предварительной доменной проверки |
+| `HCommandPreflight` | Предварительная проверка настроенных Bukkit-команд перед внешним действием | `api.command.HCommandPreflight.prepare(CommandSender, List<String>)` и `Prepared.check()` на main thread; результаты `ALLOWED`/`DENIED`/`UNAVAILABLE`, снимок команд и вызов их `canExecute`; команды не выполняются |
+| `HCommandVelocity` | Аналогичная основа для `SimpleCommand` | Специализированный; нужны регистрация в Velocity и явно переданный `PermissionNode` |
 | `HCommandAnimatedBukkit` | Учёт задач и игроков для анимированной команды | Специализированный; подкласс сам запускает и регистрирует задачу |
 
 ## Конфигурация HLib
@@ -69,6 +71,16 @@
 | `ItemsController` | Проверки предметов, inventory и контейнеров | Смешанный Bukkit API; отдельные методы экспериментальны |
 | `StorageController` | Глобальные коллекции состояния и сообщения команд | Специализированный; тексты отказа/cooldown/лимита по умолчанию пустые |
 
+## Контракты API
+
+Пакет `net.dehasher.hlib.api` содержит интерфейсы для собственных каталогов плагинов. Реализации и внутренние константы библиотеки остаются в профильных пакетах.
+
+| Класс | Назначение | Статус и важные условия |
+| --- | --- | --- |
+| `PermissionNode` | Контракт строкового права и политики admin fallback | Основной; реализуется локальным каталогом потребителя, принимается `Tools.isPerm`, командами и LuckPerms hook |
+| `CooldownKey` | Контракт стабильного имени типа задержки и флага SQL | Основной; реализуется локальным каталогом потребителя, принимается `Cooldowner` и `Requestor` |
+| `MySQLTable` | Интерфейс SQL/DDL-константы с методом `getValue()` | Основной; SQL формирует реализующий enum или класс |
+
 ## Data
 
 | Класс | Назначение | Статус и важные условия |
@@ -80,19 +92,19 @@
 | `Logo` | Служебные действия для вывода логотипа | Внутренний |
 | `Mod` | Каталог известных клиентских модов | Внутренний/специализированный |
 | `NMS` | Выбор NMS-пакета, разрешение имён звуков и константы пакетов | Низкоуровневый и версионно-зависимый; эффекты, частицы, зачарования, типы сущностей и InventoryView используются через Paper API напрямую |
-| `Permission` | Фиксированный enum прав | Внутренний; не конструктор произвольных permission nodes; ограничения описаны в [основном API](Core-API#базовые-классы-команд) |
+| `Permission` | Четыре права механизмов HLib и интеграции CMI | Внутренний каталог, реализует `api.PermissionNode`; права потребителей определяются в их собственных enum |
+| `Cooldown` | `SYSTEM_COMMAND` и `HLIB_PERFORMANCE`: общая задержка команд и метрики HLib | Внутренний каталог, реализует `CooldownKey`; контракт имён описан в [основном API](Core-API#cooldown) |
 | `Platform` | Определение Bukkit или Velocity | Основной; ОС проверяется отдельно через `Tools.isWindows()` |
 | `Plugin` | Каталог и проверка известных плагинов, включая `PACKET_EVENTS` и `PROTOCOL_LIB` | Интеграционный; первый результат кэшируется, Bukkit-проверка означает наличие плагина; запись ProtocolLib не включает его API или hook |
 | `Table` | DDL таблиц и индексов | Внутренний; ориентирован на MariaDB |
 
-Потребители удалённых enum-констант требуют обновления исходников и повторной сборки. Удалённые права также больше не распознаются `Permission.getEnum(...)`: метод выбрасывает `IllegalArgumentException` для отсутствующего значения.
+Потребители общего каталога прав, `Cooldowner.Type` и конструкторов `HCommand*` с объектом плагина требуют перехода на собственные каталоги, интерфейсы из `api` и повторной сборки. `MySQLTable` также импортируется из `net.dehasher.hlib.api`. Контракты и нейтральные примеры описаны в [основном API](Core-API).
 
 ## Базы данных
 
 | Класс | Назначение | Статус и важные условия |
 | --- | --- | --- |
 | `MySQL` | HikariCP-пул, builder подготовленных запросов и callback-транзакции | Основной; все JDBC-операции синхронные; `Transaction` предоставляет affected rows, 64-bit generated key и typed query |
-| `MySQLTable` | Интерфейс SQL/DDL-константы с методом `getValue()` | Основной; SQL формирует реализующий enum или класс |
 | `Redis` | Jedis-пул, publish и базовый Pub/Sub | Основной; подписка блокирует выделенный поток |
 
 Подключение, закрытие ресурсов и рабочие примеры: [«Базы данных»](Databases).
@@ -152,8 +164,6 @@
 | `CMIHook` | CMI и CMILib | Пользователи, vanish, god mode, speed, metadata |
 | `EmoteCraftHook` | Emotecraft | Запуск и остановка анимаций |
 | `ForceResourcepacksHook` | ForceResourcepacks | Получение и обновление resource pack |
-| `ItemJoinHook` | ItemJoin | Проверка custom item |
-| `ItemsAdderHook` | ItemsAdder | Custom items, модели, permission и pack metadata |
 | `LibsDisguisesHook` | LibsDisguises | Проверка и снятие disguise |
 | `LiteBansHook` | LiteBans | Проверка наказаний и чтение записей |
 | `LuckPermsHook` | LuckPerms | Prefix/suffix, права, группы и expiry |

@@ -1,19 +1,23 @@
-package net.dehasher.hlib.command;
+package net.dehasher.hlib.api.command;
 
 import lombok.Getter;
 import lombok.Setter;
 import net.dehasher.hlib.*;
 import net.dehasher.hlib.config.Info;
 import net.dehasher.hlib.controller.StorageController;
+import net.dehasher.hlib.data.Cooldown;
 import net.dehasher.hlib.data.Permission;
+import net.dehasher.hlib.api.PermissionNode;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -22,17 +26,19 @@ import java.util.stream.Collectors;
 @Setter
 public abstract class HCommandBukkit extends BukkitCommand {
 	private String commandName;
-	private String permission;
+	private final PermissionNode permissionNode;
 	private int cooldown;
 	private int limit;
 	private final Map<String, Integer> count = new ConcurrentHashMap<>();
 	@Getter
 	private static Set<HCommandBukkit> registeredCommands = ConcurrentHashMap.newKeySet();
 
-	protected HCommandBukkit(Object plugin, String name, List<String> aliases, int cooldown, int limit) {
+	protected HCommandBukkit(PermissionNode permission, String name, List<String> aliases, int cooldown, int limit) {
+		Objects.requireNonNull(permission, "permission");
 		super(name);
 		setCommandName(name);
-		setPermission(Tools.join(".command.", plugin.getClass().getSimpleName().toLowerCase().replace("loader", ""), getCommandName().toLowerCase()));
+		this.permissionNode = permission;
+		super.setPermission(permission.getValue());
 
 		Set<String> rus = ConcurrentHashMap.newKeySet();
 		if (!aliases.isEmpty()) rus = aliases.stream()
@@ -53,6 +59,12 @@ public abstract class HCommandBukkit extends BukkitCommand {
 		getRegisteredCommands().add(this);
 	}
 
+	@Override
+	public final void setPermission(@Nullable String permission) {
+		if (!getPermissionNode().getValue().equals(permission)) throw new IllegalArgumentException("Command permission is fixed by PermissionNode");
+		super.setPermission(permission);
+	}
+
 	@SuppressWarnings("DuplicatedCode")
 	@Override
 	public final boolean execute(@NonNull CommandSender sender, @NonNull String alias, String @NonNull [] arguments) {
@@ -60,14 +72,14 @@ public abstract class HCommandBukkit extends BukkitCommand {
 		getCount().putIfAbsent(key, 0);
 		int count = getCount().get(key);
 
-		if (!Tools.isPerm(sender, Permission.getEnum(getPermission()))) {
+		if (!Tools.isPerm(sender, getPermissionNode())) {
 			Informer.send(sender, StorageController.getNoPermMessage());
 			return false;
 		}
 
 		if (isPlayer(sender)) {
-			if (Cooldowner.inCooldown(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND) && !Tools.isPerm(sender, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
-				String time = DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND));
+			if (Cooldowner.inCooldown(Cooldowner.key(key, getPermission()), Cooldown.SYSTEM_COMMAND) && !Tools.isPerm(sender, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
+				String time = DateTimeFormatter.format(Cooldowner.getTimeLeft(Cooldowner.key(key, getPermission()), Cooldown.SYSTEM_COMMAND));
 				Informer.send(sender, Color.componentFor(sender, StorageController.getCommandCooldownMessage(), Placeholder.component("time", Color.component(time))));
 				return false;
 			}
@@ -82,7 +94,7 @@ public abstract class HCommandBukkit extends BukkitCommand {
 		if (result) {
 			if (getLimit() > 0) getCount().merge(key, 1, Integer::sum);
 			if (getCooldown() > 0 && !Tools.isPerm(sender, Permission.HLIB_BYPASS_COOLDOWN_COMMAND)) {
-				Cooldowner.start(Cooldowner.key(key, getPermission()), Cooldowner.Type.COMMAND, getCooldown());
+				Cooldowner.start(Cooldowner.key(key, getPermission()), Cooldown.SYSTEM_COMMAND, getCooldown());
 			}
 		}
 

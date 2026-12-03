@@ -31,8 +31,6 @@ HLib сохраняет PacketEvents необязательным в своём 
 | `CMIHook` | CMI и CMILib | user, vanish, god, speed, jail, metadata | большинство изменений не переключает поток автоматически |
 | `EmoteCraftHook` | Emotecraft; транспорт определяется установленной версией стороннего плагина | play/stop emote, client detection | `reload` ожидает отсутствующие ресурсы и может удалить старые JSON |
 | `ForceResourcepacksHook` | ForceResourcepacks Velocity | поиск и обновление URL/SHA-1 pack | URL, UUID и hash не валидируются |
-| `ItemJoinHook` | ItemJoin | проверка custom item | API создаётся в static initializer |
-| `ItemsAdderHook` | ItemsAdder | custom item, model, permission, pack URL/SHA-1 | SHA-1 вычисляется синхронно с диска |
 | `LibsDisguisesHook` | LibsDisguises | состояние и снятие disguise | сначала проверяйте `isDisguised` |
 | `LiteBansHook` | LiteBans | ban, mute, warn и kick entries | запросы используют `ANY_SERVER_SCOPE` |
 | `LuckPermsHook` | LuckPerms | permissions, expiry, prefix/suffix, groups | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes |
@@ -115,6 +113,8 @@ LuckPermsHook.hasPermissionAsync(player.getUniqueId(), "example.feature")
 	});
 ```
 
+Типизированные overload `addPermission`, `addPermissionExpiry`, `removePermission`, `hasPermission` и `hasPermissionAsync` принимают `PermissionNode` из любого локального каталога. Hook использует его `getValue()`; `isAdminSkip()` относится к `Tools.isPerm` и не подменяет решение LuckPerms. Строковые overload проверок сохранены.
+
 Строковые overload по имени строят offline UUID и обычно не совпадают с UUID online-mode аккаунта. Передавайте реальный UUID.
 
 `setPrefix` и `setSuffix` сначала удаляют все meta nodes соответствующего типа у пользователя, а не только значение HLib. Используйте их только если это ожидаемая политика.
@@ -133,13 +133,13 @@ if (WorldGuardHook.inRegion(location, "spawn")) {
 
 `inGlobal(location)` означает отсутствие применимых локальных regions, а не наличие объекта `__global__`. Custom flags регистрируйте в правильной фазе загрузки WorldGuard и обрабатывайте `FlagConflictException`.
 
-## ItemsAdder и Nexo
+## Nexo
 
 Для значка из ресурс-пака передайте в `Color.componentFor(player, template)` тег `<glyph:ID>` с точным идентификатором из конфигурации Nexo. Например, глиф с ID `left-click` записывается как `<glyph:left-click>`. Имя расширения `nexo` относится к интерфейсу PlaceholderAPI. Заголовки `Menu`, имена и описания `ItemBuilder` поддерживают прямые теги глифов и сдвига, например `<shift:-18><glyph:menu_items>`. [Документация Nexo](https://docs.nexomc.com/compatibility/placeholderapi)
 
-`ItemBuilder.setMaterial("namespace:id", player)` пытается разрешить предмет сначала через ItemsAdder, затем через Nexo. Registry контента может быть ещё не готов сразу после включения плагина.
+`ItemBuilder.setMaterial("namespace:id", player)` разрешает пользовательский предмет через Nexo; также поддерживается Nexo ID без namespace. Registry контента может быть ещё не готов сразу после включения плагина.
 
-В HLib есть `Plugin.Loaded.ITEMS_ADDER` и `Plugin.Loaded.NEXO` с callbacks, но этот репозиторий сам не переводит их в состояние loaded. Подписывайтесь на официальное событие готовности конкретного плагина или вызывайте адаптер после его полной загрузки.
+`Plugin.Loaded.NEXO` хранит callbacks, но сама библиотека не переводит его в состояние loaded. Подписывайтесь на официальное событие готовности Nexo или вызывайте адаптер после его полной загрузки.
 
 ## TAB и CMI
 
@@ -151,7 +151,6 @@ if (WorldGuardHook.inRegion(location, "spawn")) {
 
 - Чтение `ChunkyBorder` border JSON.
 - Чтение item config в `NexoHook`.
-- SHA-1 resource pack в `ItemsAdderHook`.
 - Синхронные name/UUID lookup в `LuckPermsHook`.
 
 Переносите файловые и сетевые операции в async-поток, но возвращайте любые изменения Bukkit entity/world/inventory в main thread.

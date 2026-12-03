@@ -1,4 +1,4 @@
-package net.dehasher.hlib.database;
+package net.dehasher.hlib.api;
 
 public interface MySQLTable {
 	String getValue();

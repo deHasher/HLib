@@ -1,6 +1,6 @@
 package net.dehasher.hlib.data;
 
-import net.dehasher.hlib.database.MySQLTable;
+import net.dehasher.hlib.api.MySQLTable;
 
 // Тут нельзя использовать lombok, так как надо делать ОБЯЗАТЕЛЬНО @Override... :(
 public enum Table implements MySQLTable {

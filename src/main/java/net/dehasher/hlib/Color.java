@@ -185,6 +185,20 @@ public final class Color {
 		return removed.isEmpty() ? component : removePlayerText(component, removed, new AtomicInteger());
 	}
 
+	public static String playerLegacy(String text) {
+		String clean = stripPlayerPlaceholders(text);
+		if (clean.indexOf('\\') < 0 && PLAYER_TEXT.escapeTags(clean).equals(clean)) return Legacy.set(clean);
+		Component visible = playerComponent(clean);
+		Component tail = playerComponent(clean + "\0");
+		Style style = tail.style();
+		while (!tail.children().isEmpty()) {
+			tail = tail.children().getLast();
+			style = tail.style().merge(style, Style.Merge.Strategy.IF_ABSENT_ON_TARGET);
+		}
+		String result = Legacy.serialize(Component.empty().append(visible).append(Component.text("\0").style(style)));
+		return result.substring(0, result.length() - 1);
+	}
+
 	private static Component removePlayerText(Component component, BitSet removed, AtomicInteger offset) {
 		if (component instanceof TextComponent text) {
 			String content = text.content();

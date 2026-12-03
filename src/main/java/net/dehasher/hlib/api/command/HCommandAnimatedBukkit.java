@@ -1,7 +1,8 @@
-package net.dehasher.hlib.command;
+package net.dehasher.hlib.api.command;
 
 import lombok.Getter;
 import net.dehasher.hlib.Scheduler;
+import net.dehasher.hlib.api.PermissionNode;
 import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.Map;
@@ -17,8 +18,8 @@ public abstract class HCommandAnimatedBukkit extends HCommandBukkit {
 	@Getter
 	private static final Set<HCommandAnimatedBukkit> commands = ConcurrentHashMap.newKeySet();
 
-	public HCommandAnimatedBukkit(Object plugin, String name, List<String> aliases, int cooldown, int limit) {
-		super(plugin, name, aliases, cooldown, limit);
+	public HCommandAnimatedBukkit(PermissionNode permission, String name, List<String> aliases, int cooldown, int limit) {
+		super(permission, name, aliases, cooldown, limit);
 		getCommands().add(this);
 	}
 

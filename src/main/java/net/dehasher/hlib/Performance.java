@@ -1,5 +1,6 @@
 package net.dehasher.hlib;
 
+import net.dehasher.hlib.data.Cooldown;
 import com.google.common.collect.Lists;
 import lombok.Getter;
 import net.dehasher.hlib.data.Plugin;
@@ -55,7 +56,7 @@ public class Performance {
 							if (Tools.getServerID().equalsIgnoreCase(name)) return;
 							put(message);
 							getServers().add(name);
-							Cooldowner.start(name, Cooldowner.Type.PERFORMANCE, 3);
+							Cooldowner.start(name, Cooldown.HLIB_PERFORMANCE, 3);
 						} catch (Throwable t) {
 							Informer.send("An error occurred while processing Redis data! message: " + message);
 							t.printStackTrace();
@@ -96,7 +97,7 @@ public class Performance {
 
 			// Перебор всех серверов, и если сервер не пинговал 5 секунд - сбрасываем значения в памяти конкретного сервера.
 			getServers().removeIf(name -> {
-				if (!Cooldowner.inCooldown(name, Cooldowner.Type.PERFORMANCE)) {
+				if (!Cooldowner.inCooldown(name, Cooldown.HLIB_PERFORMANCE)) {
 					put(Tools.join(":", name, -1, -1, -1, -1, -1, -1, -1, -1, -1));
 					return true;
 				}

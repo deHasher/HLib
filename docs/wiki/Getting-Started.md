@@ -133,7 +133,7 @@ public final class VelocityMessages {
 
 ## 7. Подключайте только нужные дополнения
 
-Если код импортирует `PacketEventsHook`, `LuckPermsHook`, `ItemsAdderHook` или другой hook, API соответствующего плагина тоже должно быть в `compileOnly` вашего проекта, а сам плагин — установлен на сервере.
+Если код импортирует `PacketEventsHook`, `LuckPermsHook`, `NexoHook` или другой hook, API соответствующего плагина тоже должно быть в `compileOnly` вашего проекта, а сам плагин — установлен на сервере.
 
 Перед вызовом hook проверяйте его после загрузки всех плагинов:
 

@@ -20,7 +20,8 @@ Informer.send(player, message);
 - `Color.serialize(component)` кодирует готовый компонент в строку MiniMessage. `Color.parse(String)` и `Color.set(String)` возвращают строку MiniMessage.
 - `Color.plain(Component)` извлекает простой текст, `Color.clear(String)` сначала разбирает шаблон. `Color.cleanEquals*` сравнивает отображаемый текст.
 - `Color.playerComponent(String)` читает разрешённое пользовательское оформление, включая ранее сохранённый текст. Доступны цвета и начертания Minecraft (`&a`, `§l`, `&r`), RGB (`&#ff0000`, `{#ff0000}`, `§x§f§f§0§0§0§0`), градиент `{#ffffff>}текст{#ff0000<}` и косметические теги MiniMessage (цвет, начертание, градиент, радуга, сброс). Ввод игрока очищается от `<papi:...>` и `<placeholderapi:...>`, включая теги, которые становятся видны после разбора цветов. `<glyph:...>`, `<click:...>` и `<hover:...>` обрабатываются этим методом как обычный текст. Готовый компонент передавайте получателю или вставляйте в шаблон через `Placeholder.component`.
-- Для работы со старым строковым форматом используйте `Color.Legacy.set(text)`. Например, `"&dТекст"` превращается в `"§dТекст"`, а `"&#ff6600"` — в `"§x§f§f§6§6§0§0"`. Завершающий код цвета сохраняется, даже если за ним пока нет текста. `Color.Legacy.clear(text)` удаляет это оформление. `Color.Legacy.setComponent(text)` возвращает компонент из такой строки, `Color.Legacy.serialize(component)` кодирует компонент для строкового API с поддержкой RGB. Эти методы читают угловые скобки в исходной legacy-строке буквально. Для пользовательского текста со смешанным оформлением предназначен `Color.playerComponent(text)`.
+- `Color.playerLegacy(String)` преобразует смешанное пользовательское оформление в строку с кодами `§`: поддерживает старые цвета и начертания, RGB, градиенты и косметические теги MiniMessage по контракту `Color.playerComponent`. Сохраняет завершающий цвет и стиль, даже если после них пока нет видимого текста. Например, `"&f<glyph:icon> {#a1e1e6}"` превращается в `"§f<glyph:icon> §x§a§1§e§1§e§6"`. Теги глифов остаются буквальным текстом, события click/hover не создаются, обращения `<papi:...>` и `<placeholderapi:...>` удаляются. Метод подходит для строковых API, которым нужны готовые legacy-коды вместе с сохранёнными тегами следующего обработчика.
+- Для работы со старым строковым форматом используйте `Color.Legacy.set(text)`. Например, `"&dТекст"` превращается в `"§dТекст"`, а `"&#ff6600"` — в `"§x§f§f§6§6§0§0"`. Завершающий код цвета сохраняется, даже если за ним пока нет текста. `Color.Legacy.clear(text)` удаляет это оформление. `Color.Legacy.setComponent(text)` возвращает компонент из такой строки, `Color.Legacy.serialize(component)` кодирует компонент для строкового API с поддержкой RGB. Эти методы читают угловые скобки в исходной legacy-строке буквально. Для пользовательского текста со смешанным оформлением предназначены `Color.playerComponent(text)` с результатом-компонентом и `Color.playerLegacy(text)` со строковым результатом.
 - `Color.stripPlayerPlaceholders(String)` удаляет обращения к PlaceholderAPI перед передачей текста внешнему форматтеру. Если тег становится виден только после разбора цветов, метод находит его в исходной строке и сохраняет запись цветов и текст вокруг. Если безопасно выделить такой фрагмент не удалось, результатом будет пустая строка.
 - `Color.stripPlayerPlaceholders(String[])` очищает аргументы команды, включая тег, пересекающий несколько аргументов. Метод сохраняет число аргументов и их границы. Если очистка удалила весь ввод или безопасно выделить тег не удалось, он возвращает `null` для отмены команды.
 - `Color.getPlayerColor(String)` принимает один цвет для аргумента команды, включая `a`, `&a`, `red`, `<red>` и RGB. Для неизвестного значения, градиента или начертания метод возвращает `null`.
@@ -43,7 +44,11 @@ Informer.broadcast("<aqua>Объявление");
 
 Пять аргументов `sendTitle` означают `player`, `message`, `fadeIn`, `stay`, `fadeOut`. Время задаётся в тиках. Передача только части времён не поддерживается.
 
-Строковые сообщения, title и action bar используют PlaceholderAPI только при его наличии. Без него текст остаётся без подстановки внешних placeholders. Переданный `Component` отправляется напрямую; PlaceholderAPI внутри него автоматически не вызывается.
+Строковые сообщения, title и action bar используют PlaceholderAPI только при его наличии. Без него текст остаётся без подстановки внешних placeholders. Переданный `Component` не разбирается повторно как MiniMessage; PlaceholderAPI внутри него автоматически не вызывается.
+
+`Informer.send` и `Informer.broadcast` добавляют к видимым HTTP(S)-адресам в чате действие открытия ссылки. Для домена без схемы, например `example.net/help`, используется `https://example.net/help`. Обработка выполняется после подстановок и учитывает соседние текстовые компоненты: `docs.<site_url>` и `<site_url>/help` сохраняют полный адрес. Цвета, начертания, hover и insertion остаются прежними. Уже заданное действие клика, в том числе у родительского компонента, имеет приоритет; содержимое hover не обрабатывается. Консоль, title, action bar, boss bar и сам `Color.component` автоссылок не добавляют.
+
+Для подписи вместо видимого URL задайте действие явно: `<click:open_url:'https://example.net/help'><aqua>Помощь</aqua></click>`. Если шаблон содержит `docs.<site_url>`, настройка `site_url` должна содержать домен без схемы. Распознавание адресов не выполняет сетевых запросов и не проверяет доступность сайта.
 
 ### Velocity
 
@@ -122,27 +127,47 @@ Scheduler.Bukkit.doSyncLater(() -> Informer.send(player, "Готово"), 20L);
 
 ## Cooldown
 
-`Cooldowner` хранит время окончания в памяти. Некоторые встроенные типы помечены как strict и дополнительно требуют MySQL; `COMMAND` работает без базы.
+`Cooldowner` принимает `net.dehasher.hlib.api.CooldownKey`: `name()` задаёт стабильный идентификатор типа, `isStrict()` — необходимость сохранения в MySQL. Создайте собственный каталог `data.Cooldown` в плагине, как собственный `Table implements MySQLTable`. В HLib остаются только служебные `net.dehasher.hlib.data.Cooldown.SYSTEM_COMMAND` и `net.dehasher.hlib.data.Cooldown.HLIB_PERFORMANCE`.
+
+```java
+import lombok.Getter;
+import net.dehasher.hlib.api.CooldownKey;
+
+@Getter
+public enum Cooldown implements CooldownKey {
+	EXAMPLE_ACTION(false);
+
+	private final boolean strict;
+
+	Cooldown(boolean strict) {
+		this.strict = strict;
+	}
+}
+```
 
 ```java
 String key = Cooldowner.key("example", player.getUniqueId().toString());
 
-if (Cooldowner.inCooldown(key, Cooldowner.Type.COMMAND)) {
-	long seconds = Cooldowner.getTimeLeft(key, Cooldowner.Type.COMMAND);
+if (Cooldowner.inCooldown(key, Cooldown.EXAMPLE_ACTION)) {
+	long seconds = Cooldowner.getTimeLeft(key, Cooldown.EXAMPLE_ACTION);
 	Informer.send(player, Color.component("<red>Подождите " + seconds + " сек."));
 	return;
 }
 
-Cooldowner.start(key, Cooldowner.Type.COMMAND, 10L);
+Cooldowner.start(key, Cooldown.EXAMPLE_ACTION, 10L);
 ```
 
-Типы cooldown зафиксированы в enum и расширить их без изменения HLib нельзя. Всегда добавляйте namespace своего плагина в ключ, чтобы избежать коллизий. Завершение сессии должно удалять принадлежащие ей ключи через `remove`.
+Задержка действует только там, где вызывающий код явно запускает её через `start` и проверяет через `inCooldown`. Ключ хранилища состоит из переданного имени и `type.name()`, разделённых `Tools.getLineSeparator()`. Java-класс enum не входит в ключ: одинаковое имя типа из разных каталогов при одинаковом имени объекта разделяет одну задержку. Для независимых действий выбирайте уникальные имена типов или добавляйте namespace своего плагина в ключ. Сохраняйте `name()` при переносе типа, если нужно продолжить существующую задержку. Завершение сессии должно удалять принадлежащие ей ключи через `remove`.
+
+Индивидуальные механизмы используют префикс плагина-владельца: для библиотеки это `HLIB_`, для нейтрального примера плагина Example — `EXAMPLE_`. Общие механизмы, независимые от конкретного плагина, используют `SYSTEM_`, например `SYSTEM_COMMAND`. Семейство `REQUESTOR_*` сохраняет свой базовый префикс без добавления имени плагина. Если тот же ключ используется другим плагином, его локальный каталог сохраняет исходное имя: замена префикса именем текущего потребителя создаст отдельную задержку. Эти правила относятся к `CooldownKey.name()`, а namespace переданного имени объекта остаётся отдельной частью ключа.
 
 Перегрузки `start` и `getTimeLeft` принимают `TimeUnit`, в том числе `MILLISECONDS`. Перевод остатка в секунды округляется вниз: для проверки короткой задержки используйте `inCooldown` или остаток в миллисекундах. `remove(name, type)` очищает только указанный ключ и тип. Для локальных типов с `strict == false` эти операции не обращаются к БД.
 
 Хранилище потокобезопасно, но последовательность `inCooldown` → `start` не является одной атомарной операцией. Если один ключ используется несколькими потоками, защищайте такую последовательность общей блокировкой вызывающего кода.
 
-Для strict-типов сначала зарегистрируйте пул через `Tools.setMysqlInstance(...)` и вызовите `Cooldowner.initMySQL()`. Инициализация асинхронна; её готовность отдельным callback не сообщается. Обычный `COMMAND` этого не требует.
+Для strict-типов сначала зарегистрируйте пул через `Tools.setMysqlInstance(...)` и вызовите `Cooldowner.initMySQL()`. Инициализация асинхронна; её готовность отдельным callback не сообщается. Служебные типы библиотеки работают без базы.
+
+`Requestor` также принимает `CooldownKey`. Его адресный поиск использует имена участников и `type.name()`, а `getRequests(type)` выбирает запросы с тем же объектом типа. Передавайте одну и ту же enum-константу при создании и выборке запроса. Для срока запросов используйте `TimeUnit.SECONDS`.
 
 ## Предметы
 
@@ -158,25 +183,103 @@ ItemStack item = diamond.build(player);
 ItemStack bundle = ItemBuilder.create(diamond).setAmount(8).build(player);
 ```
 
-`ItemBuilder.create(diamond)` копирует настройки шаблона. В примере копия даёт стопку из восьми алмазов, а исходный шаблон по-прежнему собирает по одному. С версии 7.14 публичными точками создания служат три фабрики `create`. Перед установкой этой версии переведите плагины с прямыми вызовами конструкторов на фабрики и пересоберите их.
+`ItemBuilder.create(diamond)` копирует настройки шаблона. В примере копия даёт стопку из восьми алмазов, а исходный шаблон по-прежнему собирает по одному. `ItemBuilder.create(existingItem)` клонирует существующий `ItemStack`, сохраняет его количество и метаданные и по умолчанию отключает добавление GUI-маркера. Изменения исходного предмета после создания builder не меняют шаблон. Каждый `build` возвращает отдельный предмет; изменение результата не затрагивает следующие сборки и копии builder. Конструкторы остаются закрытыми: используйте фабрики `create`.
 
-Доступные операции:
+Готовые настройки:
 
-- Bukkit `Material` или строковый material id.
-- Имя, lore, количество и unsafe enchantments.
-- Unbreakable, glow и item flags.
-- Pattern для banner и shield.
-- Custom model data и item model для Paper 1.21.11+. Числовой `setCustomModelData(Integer)` хранится в первом float современного `CustomModelDataComponent`; формат пользовательского API сохранён.
-- Строковые и boolean NBT-значения внутри compound `hlib`.
-- Разрешение namespace-предметов ItemsAdder и Nexo при наличии соответствующего плагина.
+| Свойства | Методы |
+| --- | --- |
+| Материал, количество, прочность | `setMaterial`, `setAmount`, `setDamage`, `setMaxDamage`, `setMaxStackSize`, `setUnbreakable` |
+| Название и описание | `setName`, `setNameComponent`, `setItemName`, `setItemNameComponent`, `setLore`, `setLoreComponents`, `addLore`, `clearName`, `clearLore` |
+| Чары и атрибуты | `addEnchantment`, `removeEnchantment`, `clearEnchantments`, методы stored enchantments, `addAttributeModifier`, `removeAttributeModifiers`, `clearAttributeModifiers` |
+| Внешний вид | `setGlowing`, `setGlintOverride`, `setRarity`, `setEnchantable`, `setGlider`, `setHideTooltip`, `setTooltipStyle`, методы item flags |
+| Модели | `setCustomModelData`, `editCustomModelData`, `clearCustomModelData`, `setItemModel`, `clearItemModel` |
+| Головы | `setHeadTexture`, `setHeadProfile`, `setHeadOwner`, `clearHeadProfile`, `setNoteBlockSound` |
+| Баннеры и щиты | `setBaseColor`, `setPatterns`, `addPattern`, `addPatterns`, `removePattern`, `clearPatterns` |
+| Броня и зелья | `setArmorColor`, `setArmorTrim`, `setPotionType`, `setPotionColor`, `addPotionEffect`, `removePotionEffect`, `clearPotionEffects` |
+| Фейерверки | `setFireworkPower`, `addFireworkEffect`, `setFireworkEffects`, `clearFireworkEffects`, `setFireworkStarEffect` |
+| Книги | `setBookTitle`, `setBookAuthor`, `setBookGeneration`, `setBookPages`, `setBookPageComponents`, `setKnowledgeRecipes` |
+| Компасы и карты | `setLodestone`, `setLodestoneTracked`, `setMapView`, `setMapColor`, `setMapScaling` |
+| Содержимое и остаток использования | `setBundleItems`, `addBundleItem`, `setChargedProjectiles`, `addChargedProjectile`, `setUseRemainder` |
+| Пользовательские данные | `setPersistentData`, `removePersistentData`, `editPersistentData`, `addNBT`, `editNBT` |
+
+Числовой `setCustomModelData(Integer)` хранится в первом float современного `CustomModelDataComponent`; `null` и значения меньше 1 очищают компонент. `editCustomModelData` позволяет также задать строки, флаги, цвета и несколько чисел. Пустой или отсутствующий `itemModel` очищает модель. `setAmount` принимает положительное количество, включая превышающее размер одной стопки для `give`; `setMaxStackSize` задаёт лимит 1–99 или сбрасывает его через `null`.
+
+`setBaseColor` меняет материал баннера на соответствующий цвет или записывает цвет в `ShieldMeta`. Узоры щита записываются через `BannerMeta`, без изменения блоков мира. `setArmorColor` применим к `LeatherArmorMeta`, включая окрашиваемую экипировку с этим типом метаданных. Для пера и книги `setBookPages` сохраняет обычные строки; для подписанной книги разбирает MiniMessage, а `setBookPageComponents` принимает готовые компоненты.
+
+Строковый material id по-прежнему разрешает пользовательские предметы Nexo при наличии этого плагина. Строковые и boolean `addNBT` относятся к служебному GUI-compound `hlib`; произвольные данные обычного предмета задавайте через PDC или `editNBT`.
+
+Пример баннера с синим фоном, белым крестом и красной рамкой:
+
+```java
+ItemStack banner = ItemBuilder.create(Material.BLUE_BANNER)
+		.setGuiItem(false)
+		.clearName()
+		.addPattern(new Pattern(DyeColor.WHITE, PatternType.CROSS))
+		.addPattern(new Pattern(DyeColor.RED, PatternType.BORDER))
+		.build();
+```
+
+`Pattern` и `PatternType` здесь относятся к `org.bukkit.block.banner`, `DyeColor` — к Bukkit. Порядок узоров сохраняется. Методы `addPattern` и `addItemFlag` возвращают builder для продолжения цепочки; смена возвращаемого типа требует пересборки старых потребителей, даже если раньше результат вызова не использовался.
+
+`setHeadTexture(texture)` задаёт текстуру для `PLAYER_HEAD`. Принимаются непустой HEX-хеш любой длины и обоих регистров либо Base64-значение свойства Mojang `textures`. В Base64-форме требуется `textures.SKIN.url` с `http`/`https`, хостом `textures.minecraft.net` и путём `/texture/<HEX>` без порта, данных пользователя, query и fragment. Некорректное значение вызывает `IllegalArgumentException`. Хеш нормализуется в нижний регистр; предмет получает канонический HTTPS URL и UUID, вычисленный из хеша. Поэтому один и тот же хеш в обоих форматах создаёт совместимые для складывания головы. `null` и пустая строка снимают настройку, на других материалах текстура не применяется. `setHeadTexture(uuid, name, texture)` сохраняет заданные UUID и имя профиля; `null` UUID оставляет вычисление по хешу. Копирование builder сохраняет текстуру и параметры профиля. `ItemBuilder.normalizeHeadTexture(value)` выполняет ту же проверку без создания предмета и возвращает нормализованный HEX-хеш; для `null` и пустой строки возвращает `""`. Метод подходит для проверки настроек и подготовки текстуры виртуального блока. Проверка не выполняет запрос и не подтверждает наличие изображения.
+
+```java
+ItemBuilder head = ItemBuilder.create(Material.PLAYER_HEAD)
+		.setGuiItem(false)
+		.setHeadTexture(textureHash)
+		.setName("<gold>Декоративная голова");
+boolean fits = head.canGive(player);
+boolean delivered = head.give(player);
+```
+
+`setHeadProfile(UUID, name, textures)` устанавливает исходное Base64-свойство `textures` без нормализации или потери остальных полей JSON. `Bukkit.createProfileExact` сохраняет переданные UUID и имя даже при совпадении UUID с онлайн-игроком. Для `null` UUID случайное значение выбирается один раз при настройке builder; пустое имя заменяется на `null`, пустая или отсутствующая текстура — на строку `"null"`, как в прежнем API. Для удаления профиля есть `clearHeadProfile()`.
+
+`setHeadProfile(PlayerProfile)` принимает готовый Paper-профиль; `setHeadOwner(OfflinePlayer)` задаёт владельца. Текстуры каталога удобно передавать через `setHeadTexture`, а полученное от сервиса полное свойство профиля — через `setHeadProfile`. Прежний `Tools.headModify` удалён: замените его цепочкой builder и пересоберите использующий библиотеку плагин.
+
+### Универсальные редакторы
+
+Для свойств, которым не нужен отдельный короткий метод, доступны fluent-редакторы:
+
+| Метод | Область изменения |
+| --- | --- |
+| `editItem(Consumer<ItemStack>)` | Весь собранный предмет через API Paper |
+| `editMeta(Consumer<ItemMeta>)` | Общие метаданные |
+| `editMeta(Class<M>, Consumer<M>)` | Метаданные нужного типа, например `BookMeta`, `MapMeta`, `ArmorMeta` |
+| `editBlockState(Class<B>, Consumer<B>)` | Состояние блока внутри предмета; изменённое состояние записывается обратно в `BlockStateMeta` |
+| `editPersistentData(Consumer<PersistentDataContainer>)` | Типизированные пользовательские данные PDC |
+| `editNBT(Consumer<ReadWriteNBT>)` | Произвольные пользовательские NBT-данные предмета |
+| `editComponents(Consumer<ReadWriteNBT>)` | Компоненты предмета через NBT API |
+| `setData`, `unsetData`, `resetData` | Типизированные Paper data components; удаление компонента или возврат значения материала |
+
+```java
+ItemStack decorated = ItemBuilder.create(existingItem)
+		.editMeta(ArmorMeta.class, meta -> meta.setTrim(trim))
+		.editPersistentData(data -> data.set(itemKey, PersistentDataType.STRING, "reward"))
+		.build();
+
+ItemStack container = ItemBuilder.create(Material.SHULKER_BOX)
+		.setGuiItem(false)
+		.clearName()
+		.editBlockState(ShulkerBox.class, box -> box.getInventory().setItem(0, reward.clone()))
+		.build();
+```
+
+Редакторы выполняются при каждой сборке; они получают данные отдельного результата. Стандартные списки, массивы PDC, вложенные контейнеры, переданные профили и предметы сохраняются снимками; для собственного `PersistentDataType` с неизвестным библиотеке изменяемым complex value используйте неизменяемое значение или создавайте его внутри callback. Захваченное callback внешнее изменяемое состояние остаётся ответственностью вызывающего кода: не сохраняйте выдаваемые метаданные/NBT handles для последующей работы. Билдер не выполняет `BlockState.update()` и не меняет блок мира.
+
+Data components дают доступ в том числе к еде, расходуемым предметам, инструментам, экипировке и свойствам, отсутствующим в `ItemMeta`. Это API конкретной версии Paper, поэтому при переходе на другую версию сервера нужна проверка используемых типов. [Paper: data components](https://docs.papermc.io/paper/dev/data-component-api/)
+
+`setGuiItem(false)` отключает создание служебного NBT compound GUI вместе со всеми значениями `addNBT` внутри него; по умолчанию флаг включён, прежнее поведение меню сохраняется. Для обычных предметов и выдачи игроку явно отключайте этот флаг: плагины могут запрещать хранение предметов с GUI-маркером. `clearName()` оставляет исходное имя материала вместо пустого пользовательского названия; обычный `setName` по-прежнему игнорирует `null`. Копирование builder сохраняет обе настройки. `setGuiItem(false)` не удаляет GUI-маркер, уже находящийся в исходном `ItemStack`.
+
+`canGive(player)` и `give(player)` вызываются в основном потоке. Каждый вызов собирает предмет для игрока и рассчитывает размещение полного количества в копии `PlayerInventory.getStorageContents()`: сначала дополняет похожие стопки, затем занимает свободные ячейки. Лимит каждой стопки — минимум лимита предмета и инвентаря. Броня и вторая рука не участвуют. Если полного места нет, оба метода возвращают `false`, инвентарь не изменяется. `give` применяет готовый снимок одним `setStorageContents`; выбрасывания остатков в мир нет. Пустой предмет и неположительный лимит возвращают `false`. Между отдельными вызовами `canGive` и `give` состояние может поменяться, поэтому проверяйте результат выдачи. Экономику и компенсации API не выполняет.
 
 NBT API версии `{{dependency_version_itemnbt}}` включён в HLib. PlaceholderAPI для сборки обычного предмета не обязателен; он используется только для подстановок в material, имени и lore, если установлен.
 
-Не переиспользуйте один builder после смены material между potion, armor, banner и shield: внутренние type-флаги не сбрасываются. Не передавайте `null` в `setAmount`.
+Операции изменения выполняются в порядке вызовов, затем добавляется GUI-compound, если он включён. Последующая запись одного свойства заменяет предыдущую; универсальные редакторы видят результат предшествующих операций. `getName`/`getLore` отражают строковые шаблоны, а не произвольные изменения из callback; `getLore` возвращает неизменяемый снимок. У `create(ItemStack)` эти геттеры изначально возвращают `null` и пустой список: исходные Adventure-компоненты сохраняются в самом предмете и не преобразуются обратно в шаблон. Материал выбирается до применения настроек: шаблон можно подготовить до окончательного `setMaterial`. Совместимость типизированных редакторов с итоговым `ItemMeta` проверяется при `build`; неподходящий тип вызывает `IllegalArgumentException`. Старые накапливающиеся флаги potion/armor/banner/shield удалены.
 
-Для optional custom item предусмотрен `setMaterial("namespace:id", player, Material.EMERALD)`: если идентификатор не разрешился в ItemsAdder/Nexo или Bukkit Material, либо строка пуста, используется указанный fallback. Это относится и к Nexo ID без namespace. `null` fallback означает `STONE`; overload без явного fallback также использует `STONE`. Обычные Bukkit material names дополнительно валидируйте при чтении настройки.
+Для optional custom item предусмотрен `setMaterial("namespace:id", player, Material.EMERALD)`: если идентификатор не разрешился в Nexo или Bukkit Material, либо строка пуста, используется указанный fallback. Это относится и к Nexo ID без namespace. `null` fallback означает `STONE`; overload без явного fallback также использует `STONE`. Обычные Bukkit material names дополнительно валидируйте при чтении настройки.
 
-`hideItemFlags(true)` скрывает все доступные `ItemFlag`, включая атрибуты. В [инвентарном меню](Menus) можно передать builder прямо в `item` или `button`. Меню собирает предмет для своего игрока и обрабатывает действия со слотами. Правила использования предметов в игровом мире задаёт вызывающий плагин.
+`hideItemFlags(true)` скрывает все доступные `ItemFlag`, включая атрибуты. `setGlowing(true)` включает нативный glint override без добавления технического зачарования; `false` снимает принудительное свечение и сохраняет естественный блеск настоящих чар. Для явного скрытия блеска используется `setGlintOverride(false)`. В [инвентарном меню](Menus) можно передать builder прямо в `item` или `button`. Меню собирает предмет для своего игрока и обрабатывает действия со слотами. Правила использования предметов в игровом мире задаёт вызывающий плагин.
 
 ## Время и числа
 
@@ -226,9 +329,11 @@ Matcher matcher = CompiledPattern.CART_PLACEHOLDER.matcher("give <player> diamon
 | `HTML_ENTITY` | Числовая десятичная, числовая HEX или именованная entity с `&` и `;`; синтаксический поиск без проверки существования имени и декодирования |
 | `BLOCK_SEGMENT_AMOUNT` | `segment_amount=` и одна или более ASCII-цифр; `group(1)` содержит число. Поддерживает чтение и `matcher(...).replaceFirst(...)` |
 | `CONFIG_IDENTIFIER` | 1–64 символа: строчные ASCII-буквы, цифры, `_` и `-`; отличается от `DASHED_IDENTIFIER_32` длиной и разрешённым подчёркиванием |
+| `MINECRAFT_TEXTURE_HASH` | Непустая последовательность ASCII HEX-символов `0–9a–fA–F` без ограничения длины; синтаксис идентификатора текстуры Minecraft, без проверки наличия изображения |
 | `HEX_64_LOWERCASE` | Ровно 64 ASCII HEX-символа `0–9a–f`, только нижний регистр |
 | `HEX_64` | Ровно 64 ASCII HEX-символа `0–9a–fA–F`, оба регистра |
 | `NAMESPACED_KEY` | Непустые namespace и path через `:`; namespace допускает `a–z0–9._-`, path дополнительно `/` |
+| `CHAT_WEB_LINK` | Кандидат HTTP(S)-адреса с ASCII-хостом либо домена без схемы, необязательными портом, путём, query и fragment. Поиск по видимому тексту; `Informer` отдельно проверяет URI, порт и завершающую пунктуацию |
 
 Разные ограничения не объединяются ради похожего текста: `HEX_64` не заменяет `HEX_64_LOWERCASE`, `CONFIG_IDENTIFIER` не расширяет `DASHED_IDENTIFIER_32`. Для имени игрока используется существующий `PLAYER_NAME` с 3–16 ASCII-буквами, цифрами или `_`. Обращайтесь к константам по имени. При переходе на 8.5 обновите обращения к переименованным полям и пересоберите потребителя; порядковый номер элемента зависит от версии каталога.
 
@@ -270,22 +375,49 @@ String materialName = Translator.getMaterialName(Material.DIAMOND, player);
 
 ## Базовые классы команд
 
+`HCommandBukkit`, `HCommandVelocity`, `HCommandAnimatedBukkit` и `HCommandPreflight` находятся в `net.dehasher.hlib.api.command`. Обновите импорты и пересоберите потребителей; адаптеров по прежнему пути нет. Перенос пакета сохраняет методы, конструкторы и поведение команд.
+
 `HCommandBukkit`, `HCommandVelocity` и `HCommandAnimatedBukkit` не являются универсальным command framework:
 
 - Создание объекта не регистрирует команду в платформе.
-- Право строится как `<имя класса плагина без Loader>.command.<имя команды>` в нижнем регистре и должно существовать в фиксированном enum `Permission`, иначе выполнение завершится `IllegalArgumentException`.
+- Конструктор принимает `PermissionNode permission, String name, List<String> aliases, int cooldown, int limit`. Право передаётся явно и независимо от имени команды и aliases; `null` отклоняется.
 - Bukkit-конструктор изменяет список aliases, поэтому `List.of(...)` использовать нельзя.
 - Lifetime-limit автоматически не сбрасывается.
 - На Velocity базовый `execute(invocation)` после проверки права, cooldown и лимита вызывает `run(invocation)`. Переопределяя `execute`, передайте управление через тот же метод: он очищает аргументы игрока от обращений к PlaceholderAPI и прекращает выполнение при отказе. Консоль передаёт исходные аргументы.
 - Сообщения об отсутствии права, cooldown и лимите из `StorageController` по умолчанию пустые. Их задаёт использующий библиотеку плагин через `setNoPermMessage`, `setCommandCooldownMessage` и `setCommandLimitMessage`; для времени cooldown используется `<time>`.
 
-Для команд с произвольными permission nodes используйте штатный command API Paper или Velocity. Базовые классы HLib подходят проектам, чьи права уже представлены в `Permission`.
+`net.dehasher.hlib.api.PermissionNode` описывает строковое право через `getValue()` и политику обхода через `isAdminSkip()`. Создавайте собственный `data.Permission implements PermissionNode` с константами, которые использует ваш плагин. Один строковый node может присутствовать в разных каталогах. Общий список прав потребителей в библиотеке отсутствует; `net.dehasher.hlib.data.Permission` содержит только четыре права собственных механизмов HLib и её интеграции CMI. Контракты `PermissionNode`, `CooldownKey` и `MySQLTable` находятся в общем пакете `net.dehasher.hlib.api`.
+
+```java
+import lombok.Getter;
+import net.dehasher.hlib.api.PermissionNode;
+
+@Getter
+public enum Permission implements PermissionNode {
+	EXAMPLE_COMMAND_ACTION(false),
+	EXAMPLE_FEATURE(true);
+
+	private final String value;
+	private final boolean isAdminSkip;
+
+	Permission(boolean isAdminSkip) {
+		this.value = this.name().toLowerCase().replace("_", ".");
+		this.isAdminSkip = isAdminSkip;
+	}
+}
+```
+
+В подклассе команды вызовите `super(Permission.EXAMPLE_COMMAND_ACTION, name, aliases, cooldown, limit)`. `getPermissionNode()` возвращает переданный типизированный узел, `getPermission()` — его строковое значение. Узел команды неизменяем; Bukkit `setPermission(String)` принимает только прежнее значение, попытка заменить его вызывает `IllegalArgumentException`. Для проверок прав и подсказок можно использовать `Tools.isPerm(sender, getPermissionNode())`.
+
+`Tools.isPerm` принимает любой `PermissionNode` и сохраняет прежнюю семантику: консоль разрешена, `null`-игрок запрещён, затем проверяется node с необязательными суффиксами. Флаг `isAdminSkip == true` запрещает fallback через `info.yml` → `admins`; при `false` он доступен, если обычная проверка не дала право. `null` вместо узла у игрока означает только проверку списка `admins`. Константы не регистрируют права в Bukkit и не задают права по умолчанию. Сохраняйте строковый node, а не порядковый номер enum; поиск строки в локальном каталоге, если он нужен, реализует сам плагин.
+
+Общий каталог прав потребителей и `Cooldowner.Type` удалены. Переведите свои каталоги на интерфейсы из `net.dehasher.hlib.api`, передавайте право вместо объекта плагина в конструктор команды и пересоберите потребителей вместе с обновлённой HLib; старые бинарные сигнатуры и классы контрактов по прежним путям не сохраняются.
 
 `HCommandBukkit.execute(...)` возвращает фактический результат `run(...)`: `false` сохраняет отказ команды, `true` означает принятую командой операцию. Счётчик использования и cooldown обновляются только при `true`. Прежняя реализация всегда возвращала `true` после `run` и скрывала отказ обработчика. Это не подтверждает завершение внутренней асинхронной задачи стороннего плагина. Штатный Bukkit `dispatchCommand` также не сохраняет результат `Command.execute`; для его проверки вызывающая сторона на основном потоке разрешает зарегистрированный `Command`, проверяет доступность владельца и вызывает `execute` напрямую.
 
 ### Предварительная проверка команд
 
-`net.dehasher.hlib.command.HCommandPreflight` и `HCommandBukkit.canExecute(sender, alias, arguments)` добавлены в HLib `6.24`. Базовый `canExecute` возвращает `true`; подкласс команды переопределяет его для проверки доменных условий без запуска команды, оплаты или изменения игрового состояния. При отказе реализация может сообщить причину нужному адресату и вернуть `false`. `HCommandPreflight` не отправляет сообщения и не выполняет команды.
+`net.dehasher.hlib.api.command.HCommandPreflight` и `HCommandBukkit.canExecute(sender, alias, arguments)` добавлены в HLib `6.24`. Базовый `canExecute` возвращает `true`; подкласс команды переопределяет его для проверки доменных условий без запуска команды, оплаты или изменения игрового состояния. При отказе реализация может сообщить причину нужному адресату и вернуть `false`. `HCommandPreflight` не отправляет сообщения и не выполняет команды.
 
 Потребитель на основном потоке вызывает `HCommandPreflight.prepare(sender, commands)`. Пробелы по краям и один начальный `/` убираются; label приводится к нижнему регистру, а аргументы делятся по одиночному пробелу с сохранением пустых аргументов между пробелами, как при Bukkit dispatch. Для каждой строки сохраняются объект реально зарегистрированной команды, label и неизменяемый список аргументов. Внешние изменения исходного списка команд не меняют подготовленную проверку.
 
@@ -314,7 +446,7 @@ Bukkit/Paper-путь рассчитан на Paper 1.21.11 и Java 25. `Tools.r
 
 `NMS.VERSION` определяется поиском версионного `CraftWorld`; при отсутствии подходящего класса возвращается `UNKNOWN`. На Paper 1.21.11 штатный classloader преобразует reflection-имя `v1_21_R7.CraftWorld` в актуальный класс без версии в пакете. `Reflections` сохраняет загрузку самостоятельных версионных адаптеров. Константы эффектов, частиц, зачарований и типов сущностей, а также обёртка `NMS.Inventory` удалены: потребители вызывают `PotionEffectType`, `Particle`, `Enchantment`, `EntityType` и `InventoryView` напрямую. Например, `ItemsController.toggleGlowing` использует `Enchantment.LUCK_OF_THE_SEA`, а чтение предмета по raw slot выполняется через `view.getItem(slot)` с прежними параметрами. `NMS.getSound` и `NMS.Packets` сохранены. `AttributeController` возвращает типизированные `Attribute` и `AttributeInstance` из Registry.
 
-`Tools.headModify` устанавливает текстуру через Paper `PlayerProfile` и `SkullMeta`; `createProfileExact` сохраняет переданные UUID и имя даже при совпадении UUID с онлайн-игроком; при null/пустом имени профиль создаётся без имени с заданным или случайным UUID; старый `UnsafeValues.modifyItemStack` и legacy NBT удалены. `Tools.getDamager` получает владельца любого `Projectile`, включая `Firework`, через `getShooter()`: вызывающий код задаёт его через `setShooter()`. Metadata `arrow-firework-shooter` больше не читается. `Performance.gc()` удалён: на поддерживаемых версиях он ничего не выполнял.
+Профили голов настраиваются через `ItemBuilder.setHeadProfile`, `setHeadOwner` и `setHeadTexture`; прежний `Tools.headModify` удалён без адаптера. `Tools.getDamager` получает владельца любого `Projectile`, включая `Firework`, через `getShooter()`: вызывающий код задаёт его через `setShooter()`. Metadata `arrow-firework-shooter` больше не читается. `Performance.gc()` удалён: на поддерживаемых версиях он ничего не выполнял.
 
 Строковые API сообщений и title сохранены; миграция не переводит их в компоненты. `Translator` использует `translationKey()` и актуальный `TranslationStore`; существующие Adventure-компоненты продолжают обрабатываться как компоненты. `Console` реализует обязательный Paper-метод `name()`, сохраняя строковый `getName()`.
 

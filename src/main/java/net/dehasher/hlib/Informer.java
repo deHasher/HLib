@@ -1,14 +1,18 @@
 package net.dehasher.hlib;
 
+import com.google.common.collect.Lists;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import lombok.AccessLevel;
 import lombok.Getter;
 import net.dehasher.hlib.config.Info;
+import net.dehasher.hlib.data.CompiledPattern;
 import net.dehasher.hlib.data.Platform;
 import net.dehasher.hlib.platform.velocity.HLib;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
 import org.slf4j.Logger;
@@ -24,6 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.MatchResult;
 
 // Строковые сообщения прокси разбираются на сервере получателя.
 public class Informer {
@@ -127,9 +133,108 @@ public class Informer {
 	}
 
 	private static Component chatComponent(Object recipient, Object message, boolean console) {
-		if (message instanceof Component text) return text;
-		if (message instanceof Color.Template template) return console ? template.componentFor(recipient, Placeholder.unparsed("prefix", "")) : template.componentFor(recipient);
-		return recipient == null ? Color.component(String.valueOf(message), Placeholder.unparsed("prefix", "")) : Color.componentFor(recipient, String.valueOf(message));
+		Component text;
+		if (message instanceof Component component) text = component;
+		else if (message instanceof Color.Template template) text = console ? template.componentFor(recipient, Placeholder.unparsed("prefix", "")) : template.componentFor(recipient);
+		else text = recipient == null ? Color.component(String.valueOf(message), Placeholder.unparsed("prefix", "")) : Color.componentFor(recipient, String.valueOf(message));
+		return console ? text : ChatLinks.link(text);
+	}
+
+	private record ChatLink(int start, int end, ClickEvent click) {
+		private static ChatLink from(MatchResult match) {
+			String value = trimPunctuation(match.group());
+			String url = value.regionMatches(true, 0, "http://", 0, 7) || value.regionMatches(true, 0, "https://", 0, 8) ? value : "https://" + value;
+			try {
+				URI uri = URI.create(url);
+				if (uri.getHost() == null || uri.getHost().length() > 253 || uri.getPort() > 65_535) return null;
+				return new ChatLink(match.start(), match.start() + value.length(), ClickEvent.openUrl(url));
+			} catch (IllegalArgumentException _) {
+				return null;
+			}
+		}
+
+		private static String trimPunctuation(String value) {
+			int[] balance = new int[3];
+			value.chars().forEach(character -> {
+				int opening = "([{".indexOf(character);
+				int closing = ")]}".indexOf(character);
+				if (opening >= 0) balance[opening]++;
+				if (closing >= 0) balance[closing]--;
+			});
+			int end = value.length();
+			while (end > 0) {
+				char last = value.charAt(end - 1);
+				if (".,!?;:".indexOf(last) < 0) {
+					int closing = ")]}".indexOf(last);
+					if (closing < 0 || balance[closing] >= 0) break;
+					balance[closing]++;
+				}
+				end--;
+			}
+			return value.substring(0, end);
+		}
+	}
+
+	private static final class ChatLinks {
+		private final List<ChatLink> links;
+		private int offset;
+		private int index;
+
+		private ChatLinks(List<ChatLink> links) {
+			this.links = links;
+		}
+
+		private static Component link(Component component) {
+			StringBuilder text = new StringBuilder();
+			collect(component, text);
+			List<ChatLink> links = CompiledPattern.CHAT_WEB_LINK.matcher(text.toString()).results().map(ChatLink::from).filter(Objects::nonNull).toList();
+			return links.isEmpty() ? component : new ChatLinks(links).apply(component);
+		}
+
+		private static void collect(Component component, StringBuilder text) {
+			if (component.clickEvent() != null) {
+				text.append('\n');
+				return;
+			}
+			if (component instanceof TextComponent content) text.append(content.content());
+			else text.append('\n');
+			component.children().forEach(child -> collect(child, text));
+		}
+
+		private Component apply(Component component) {
+			if (component.clickEvent() != null) {
+				offset++;
+				return component;
+			}
+			List<Component> children = Lists.newArrayList();
+			Component result = component;
+			if (component instanceof TextComponent text) {
+				int start = offset;
+				int end = start + text.content().length();
+				int position = start;
+				while (index < links.size() && links.get(index).start() < end) {
+					ChatLink link = links.get(index);
+					if (link.end() <= position) {
+						index++;
+						continue;
+					}
+					int from = Math.max(position, link.start());
+					int to = Math.min(end, link.end());
+					if (position < from) children.add(Component.text(text.content().substring(position - start, from - start)));
+					children.add(Component.text(text.content().substring(from - start, to - start)).clickEvent(link.click()));
+					position = to;
+					if (link.end() <= end) index++;
+					else break;
+				}
+				if (!children.isEmpty()) {
+					if (position < end) children.add(Component.text(text.content().substring(position - start)));
+					result = text.content("");
+				}
+				offset = end;
+			} else offset++;
+			component.children().forEach(child -> children.add(apply(child)));
+			return result.children(children);
+		}
 	}
 
 	private static String consoleText(Object message) {

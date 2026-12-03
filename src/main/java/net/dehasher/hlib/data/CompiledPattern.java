@@ -1,7 +1,6 @@
 package net.dehasher.hlib.data;
 
 import lombok.Getter;
-
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,9 +31,11 @@ public enum CompiledPattern {
 	HTML_ENTITY(Pattern.compile("&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]+);")),
 	BLOCK_SEGMENT_AMOUNT(Pattern.compile("segment_amount=(\\d+)")),
 	CONFIG_IDENTIFIER(Pattern.compile("[a-z0-9_-]{1,64}")),
+	MINECRAFT_TEXTURE_HASH(Pattern.compile("[0-9a-fA-F]+")),
 	HEX_64_LOWERCASE(Pattern.compile("[0-9a-f]{64}")),
 	HEX_64(Pattern.compile("[a-fA-F0-9]{64}")),
-	NAMESPACED_KEY(Pattern.compile("[a-z0-9._-]+:[a-z0-9/._-]+"));
+	NAMESPACED_KEY(Pattern.compile("[a-z0-9._-]+:[a-z0-9/._-]+")),
+	CHAT_WEB_LINK(Pattern.compile("(?i)(?<![\\p{L}\\p{N}_@./:-])(?:https?://[a-z0-9][a-z0-9.-]*|[a-z0-9][a-z0-9.-]*\\.(?:[a-z]{2,63}|xn--[a-z0-9-]+))(?::[0-9]{1,5})?(?:[/?#][^\\s<>\"'\\\\]*)?(?![\\p{L}\\p{N}_@-]|[.:][\\p{L}\\p{N}_@/:-])"));
 
 	private static final String HASH_RGB = "#[0-9a-fA-F]{6}";
 

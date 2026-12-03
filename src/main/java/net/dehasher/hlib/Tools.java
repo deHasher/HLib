@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import net.dehasher.hlib.api.PermissionNode;
 import net.dehasher.hlib.config.Info;
 import net.dehasher.hlib.controller.DNSController;
 import net.dehasher.hlib.controller.DebugController;
@@ -193,18 +194,18 @@ public class Tools {
 
 	// Проверка игрока на наличие прав.
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
-	public static boolean isPerm(org.bukkit.command.CommandSender sender, Permission permission, Object... custom) {
+	public static boolean isPerm(org.bukkit.command.CommandSender sender, PermissionNode permission, Object... custom) {
 		return !(sender instanceof org.bukkit.entity.Player) || isPerm((org.bukkit.entity.Player) sender, permission, custom);
 	}
 
 	// Проверка игрока на наличие прав.
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
-	public static boolean isPerm(com.velocitypowered.api.command.CommandSource sender, Permission permission, Object... custom) {
+	public static boolean isPerm(com.velocitypowered.api.command.CommandSource sender, PermissionNode permission, Object... custom) {
 		return !(sender instanceof com.velocitypowered.api.proxy.Player) || isPerm((com.velocitypowered.api.proxy.Player) sender, permission, custom);
 	}
 
 	// Проверка игрока на наличие прав.
-	public static boolean isPerm(org.bukkit.entity.Player player, Permission permission, Object... custom) {
+	public static boolean isPerm(org.bukkit.entity.Player player, PermissionNode permission, Object... custom) {
 		if (player == null) return false;
 		if (permission != null) {
 			if (player.hasPermission(permission.getValue() + generatePerm(custom))) return true;
@@ -214,7 +215,7 @@ public class Tools {
 	}
 
 	// Проверка игрока на наличие прав.
-	public static boolean isPerm(com.velocitypowered.api.proxy.Player player, Permission permission, Object... custom) {
+	public static boolean isPerm(com.velocitypowered.api.proxy.Player player, PermissionNode permission, Object... custom) {
 		if (player == null) return false;
 		if (permission != null) {
 			if (player.hasPermission(permission.getValue() + generatePerm(custom))) return true;
@@ -619,19 +620,6 @@ public class Tools {
 			return Math.random() > chance;
 		}
 		return true;
-	}
-
-	// Модифицировать голову.
-	public static void headModify(org.bukkit.inventory.ItemStack item, UUID uuid, String name, String textures) {
-		org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
-		if (!(meta instanceof org.bukkit.inventory.meta.SkullMeta skull)) return;
-		if (uuid == null) uuid = UUID.randomUUID();
-		if (name != null && name.isEmpty()) name = null;
-		if (textures == null || textures.isEmpty()) textures = "null";
-		com.destroystokyo.paper.profile.PlayerProfile profile = org.bukkit.Bukkit.createProfileExact(uuid, name);
-		profile.setProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures", textures));
-		skull.setPlayerProfile(profile);
-		item.setItemMeta(meta);
 	}
 
 	// Получаем список игроков рядом с игроком.

@@ -1,4 +1,4 @@
-package net.dehasher.hlib.command;
+package net.dehasher.hlib.api.command;
 
 import com.google.common.collect.Lists;
 import lombok.AccessLevel;

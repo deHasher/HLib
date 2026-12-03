@@ -77,7 +77,6 @@ dependencies {
     compileOnly(files("libs/TAB.jar"))
     compileOnly(files("libs/emotecraft.jar"))
 	compileOnly("com.github.retrooper:packetevents-spigot:${providers.gradleProperty("dependency_version_packetevents").get()}")
-    compileOnly(files("libs/ItemJoin.jar"))
 
     // Это слитые платные плагины с сайтов по типу black-minecraft.
     // Не используйте их для собственной безопасности, они нужны ТОЛЬКО для компиляции проекта.
@@ -85,7 +84,6 @@ dependencies {
     compileOnly(files("libs/MobFarmManager-LEAKED.jar"))
     compileOnly(files("libs/BotSentry-LEAKED.jar"))
     compileOnly(files("libs/ForceResourcepacks-LEAKED.jar"))
-    compileOnly(files("libs/ItemsAdder-LEAKED.jar"))
     compileOnly(files("libs/Nexo-LEAKED.jar"))
 
     // Аннотации.

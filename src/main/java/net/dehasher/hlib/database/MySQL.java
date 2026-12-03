@@ -7,6 +7,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import lombok.Getter;
 import lombok.Setter;
 import net.dehasher.hlib.Informer;
+import net.dehasher.hlib.api.MySQLTable;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -179,6 +180,7 @@ public class MySQL {
 			this.owner = Thread.currentThread();
 		}
 
+		@SuppressWarnings("UnusedReturnValue")
 		public int update(String query, Object... args) throws SQLException {
 			checkOpen();
 			try (PreparedStatement statement = connection.prepareStatement(query)) {

@@ -2,6 +2,7 @@ package net.dehasher.hlib;
 
 import lombok.AccessLevel;
 import lombok.Getter;
+import net.dehasher.hlib.api.CooldownKey;
 import net.dehasher.hlib.data.Table;
 import java.util.Date;
 import java.util.List;
@@ -14,12 +15,12 @@ public class Cooldowner {
 	private static final Map<String, Long> cooldowns = new ConcurrentHashMap<>();
 
 	// Создаём кулдаун.
-	public static void start(String name, Type type, long time) {
+	public static void start(String name, CooldownKey type, long time) {
 		start(name, type, time, TimeUnit.SECONDS);
 	}
 
 	// Создаём кулдаун.
-	public static void start(String name, Type type, long time, TimeUnit timeUnit) {
+	public static void start(String name, CooldownKey type, long time, TimeUnit timeUnit) {
 		String key   = key(name, type);
 		long addTime = timeUnit.toMillis(time);
 		long endTime = System.currentTimeMillis() + addTime;
@@ -34,7 +35,7 @@ public class Cooldowner {
 	}
 
 	// Убираем кулдаун.
-	public static void remove(String name, Type type) {
+	public static void remove(String name, CooldownKey type) {
 		if (name == null || type == null) return;
 		String key = key(name, type);
 		getCooldowns().remove(key);
@@ -65,17 +66,17 @@ public class Cooldowner {
 	}
 
 	// Проверяем существует ли кулдаун.
-	public static boolean inCooldown(String name, Type type) {
+	public static boolean inCooldown(String name, CooldownKey type) {
 		return getTimeLeft(name, type, TimeUnit.MILLISECONDS) > 0;
 	}
 
 	// Получаем оставшееся время кулдауна.
-	public static long getTimeLeft(String name, Type type) {
+	public static long getTimeLeft(String name, CooldownKey type) {
 		return getTimeLeft(name, type, TimeUnit.SECONDS);
 	}
 
 	// Получаем оставшееся время кулдауна.
-	public static long getTimeLeft(String name, Type type, TimeUnit timeUnit) {
+	public static long getTimeLeft(String name, CooldownKey type, TimeUnit timeUnit) {
 		Long endTime = getCooldowns().get(key(name, type));
 		if (endTime == null) return 0;
 		long now = System.currentTimeMillis();
@@ -86,7 +87,7 @@ public class Cooldowner {
 	}
 
 	// Создаём уникальный ключ. (если нужно указать более одного элемента ключа)
-	private static String key(String name, Type type) {
+	private static String key(String name, CooldownKey type) {
 		return key(name, type.name());
 	}
 
@@ -95,61 +96,4 @@ public class Cooldowner {
 		return Tools.join(Tools.getLineSeparator(), List.of(part));
 	}
 
-	// Типы задержек.
-	public enum Type {
-		ONE_SECOND_MESSAGE(false), // Общий кулдаун для сообщений, которые могут спамить в чате.
-		REQUESTOR_MARRY(false),
-		REQUESTOR_CLANS(false),
-		FRIENDS_REQUEST(false),
-		MARRY_PVP(false),
-		MARRY_GIFT(false),
-		MARRY_HEAL(false),
-		CLANS_PVP(false),
-		CLANS_TOP_REWARD(true),
-		CLANS_TOP_REWARD_PLAYER(true),
-		PAPI_TOP_REWARD(true),
-		EGG_COOLDOWN(false),
-		EGG_COOLDOWN_MSG(false),
-		KILL(false),
-		DRILL3X3(false),
-		SWAP(false),
-		JOB_MINE(false),
-		RAPE_EFFECTS(false),
-		CRATE_OPEN(false),
-		TOKENS_SHOP(false),
-		TOKENS_WARNING(false),
-		COSMETIC_GADGET(false),
-		SWAP_INVENTORY(false),
-		PVP(false),
-		PVP_ARENA_LEAVE(false),
-		COMMAND(false),
-		AUTH_SOCIAL(false),
-		CONTRACTS(false),
-		DEATH(false),
-		PROTECT(false),
-		CRASH(false),
-		AI(false),
-		AI_CONVERSATION(false),
-		PISS_EXHAUSTION(false),
-		PISS_SOUND(false),
-		CRY_OTHER(false),
-		CRY_SOUND(false),
-		VOMIT_SOUND(false),
-		PERFORMANCE(false),
-		THROWN_FILTER(false),
-		REDSTONE(false),
-		ANTIRELOG_TOTEM_OF_UNDYING(false),
-		ANTIRELOG_CHORUS_FRUIT(false),
-		ANTIRELOG_GOLDEN_APPLE(false),
-		ANTIRELOG_ENCHANTED_GOLDEN_APPLE(false),
-		ANTIRELOG_MACE(false),
-		ANTIRELOG_ENDER_PEARL(false);
-
-		@Getter
-		private final boolean strict;
-
-		Type(boolean strict) {
-			this.strict = strict;
-		}
-	}
 }

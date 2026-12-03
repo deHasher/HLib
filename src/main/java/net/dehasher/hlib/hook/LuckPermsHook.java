@@ -13,7 +13,7 @@ import net.luckperms.api.node.types.PrefixNode;
 import net.luckperms.api.node.types.SuffixNode;
 import net.luckperms.api.node.types.InheritanceNode;
 import net.dehasher.hlib.Tools;
-import net.dehasher.hlib.data.Permission;
+import net.dehasher.hlib.api.PermissionNode;
 import net.luckperms.api.query.QueryOptions;
 import net.luckperms.api.util.Tristate;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -59,15 +59,15 @@ public class LuckPermsHook {
 		});
 	}
 
-	public static void addPermission(org.bukkit.entity.Player player, Permission permission, boolean value) {
+	public static void addPermission(org.bukkit.entity.Player player, PermissionNode permission, boolean value) {
 		addPermission(player.getUniqueId(), permission, value);
 	}
 
-	public static void addPermission(UUID uuid, Permission permission, boolean value) {
+	public static void addPermission(UUID uuid, PermissionNode permission, boolean value) {
 		getPlugin().getUserManager().modifyUser(uuid, user -> user.data().add(Node.builder(permission.getValue()).value(value).build()));
 	}
 
-	public static void addPermissionExpiry(UUID uuid, Permission permission, boolean value, long duration) {
+	public static void addPermissionExpiry(UUID uuid, PermissionNode permission, boolean value, long duration) {
 		if (duration < 1) {
 			addPermission(uuid, permission, value);
 		} else {
@@ -75,11 +75,11 @@ public class LuckPermsHook {
 		}
 	}
 
-	public static void removePermission(org.bukkit.entity.Player player, Permission permission) {
+	public static void removePermission(org.bukkit.entity.Player player, PermissionNode permission) {
 		removePermission(player.getUniqueId(), permission);
 	}
 
-	public static void removePermission(UUID uuid, Permission permission) {
+	public static void removePermission(UUID uuid, PermissionNode permission) {
 		modifyUser(uuid, user -> user.data().clear(node -> node.getKey().equalsIgnoreCase(permission.getValue())));
 	}
 
@@ -117,11 +117,11 @@ public class LuckPermsHook {
 		return hasPermission(Tools.offlineUUID(player), permission);
 	}
 
-	public static boolean hasPermission(UUID uuid, Permission permission) {
+	public static boolean hasPermission(UUID uuid, PermissionNode permission) {
 		return hasPermission(uuid, permission.getValue());
 	}
 
-	public static boolean hasPermission(String player, Permission permission) {
+	public static boolean hasPermission(String player, PermissionNode permission) {
 		return hasPermission(Tools.offlineUUID(player), permission.getValue());
 	}
 
@@ -140,7 +140,7 @@ public class LuckPermsHook {
 		}
 	}
 
-	public static CompletableFuture<Boolean> hasPermissionAsync(String player, Permission permission) {
+	public static CompletableFuture<Boolean> hasPermissionAsync(String player, PermissionNode permission) {
 		return hasPermissionAsync(Tools.offlineUUID(player), permission.getValue());
 	}
 
@@ -148,7 +148,7 @@ public class LuckPermsHook {
 		return hasPermissionAsync(Tools.offlineUUID(player), permission);
 	}
 
-	public static CompletableFuture<Boolean> hasPermissionAsync(UUID uuid, Permission permission) {
+	public static CompletableFuture<Boolean> hasPermissionAsync(UUID uuid, PermissionNode permission) {
 		return hasPermissionAsync(uuid, permission.getValue());
 	}
 

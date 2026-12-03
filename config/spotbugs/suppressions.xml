@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
 	<Match>
+		<Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+		<Method name="setItemMeta" params="org.bukkit.inventory.meta.ItemMeta" returns="boolean" role="METHOD_CALLED"/>
+		<Or>
+			<And>
+				<Class name="net.dehasher.hlib.controller.ItemsController"/>
+				<Method name="toggleGlowing" params="org.bukkit.inventory.ItemStack,boolean" returns="void"/>
+			</And>
+		</Or>
+	</Match>
+	<Match>
 		<Class name="net.dehasher.hlib.Color"/>
 		<Bug pattern="HE_EQUALS_USE_HASHCODE,HE_USE_OF_UNHASHABLE_CLASS"/>
 	</Match>
