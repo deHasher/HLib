@@ -75,7 +75,7 @@ WrapperPlayServerBlockChange packet = new WrapperPlayServerBlockChange(
 PacketEventsHook.sendPacket(player, packet);
 ```
 
-Классы wrappers импортируются из `com.github.retrooper.packetevents.wrapper.play.server`, `Vector3i` — из `com.github.retrooper.packetevents.util`, `WrappedBlockState` — из `com.github.retrooper.packetevents.protocol.world.states`, `SpigotConversionUtil` — из `io.github.retrooper.packetevents.util`. Настоящий мир при отправке такого пакета не меняется.
+Классы wrappers импортируются из `com.github.retrooper.packetevents.wrapper.play.server`, `Vector3i` - из `com.github.retrooper.packetevents.util`, `WrappedBlockState` - из `com.github.retrooper.packetevents.protocol.world.states`, `SpigotConversionUtil` - из `io.github.retrooper.packetevents.util`. Настоящий мир при отправке такого пакета не меняется.
 
 ## Fake armor stand
 

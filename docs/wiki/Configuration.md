@@ -2,14 +2,14 @@
 
 HLib содержит два уровня конфигураций:
 
-1. Объектная модель `net.dehasher.hlib.file.Configuration` — Java-поля превращаются в YAML и обратно.
-2. Bukkit-подобный API `net.dehasher.hlib.file.configuration.*` — ручная работа с путями и YAML-секциями.
+1. Объектная модель `net.dehasher.hlib.file.Configuration` - Java-поля превращаются в YAML и обратно.
+2. Bukkit-подобный API `net.dehasher.hlib.file.configuration.*` - ручная работа с путями и YAML-секциями.
 
 Для обычного плагина рекомендуется объектная модель с `StandaloneConfigurationProvider`. Один и тот же файловый provider используется на Bukkit/Paper и Velocity; отдельная реализация provider со стороны другого плагина не нужна.
 
 ## Текст в YAML
 
-Оформляемый текст использует MiniMessage. Цвет, градиент, действие, подсказку и динамические поля записывают тегами в угловых скобках. В YAML удобно заключить всё значение в двойные кавычки, аргумент тега — в одинарные.
+Оформляемый текст использует MiniMessage. Цвет, градиент, действие, подсказку и динамические поля записывают тегами в угловых скобках. В YAML удобно заключить всё значение в двойные кавычки, аргумент тега - в одинарные.
 
 ```yaml
 greeting: "<prefix> <hover:show_text:'<gray>Профиль игрока'><gold><player></gold></hover>"
@@ -155,7 +155,7 @@ spawn: {"==": "point", "x": 10, "y": 64, "z": -5}
 
 ## Собственный `info.yml` HLib
 
-После загрузки HLib создаёт `info.yml` в своём data directory. На Paper/Bukkit типичный путь — `plugins/HLib/info.yml`; на другой платформе используйте каталог данных, предоставленный loader. Это внутренняя конфигурация HLib, но некоторые общие утилиты читают её значения.
+После загрузки HLib создаёт `info.yml` в своём data directory. На Paper/Bukkit типичный путь - `plugins/HLib/info.yml`; на другой платформе используйте каталог данных, предоставленный loader. Это внутренняя конфигурация HLib, но некоторые общие утилиты читают её значения.
 
 | Раздел | Для чего используется |
 |---|---|
@@ -178,11 +178,11 @@ spawn: {"==": "point", "x": 10, "y": 64, "z": -5}
 
 По умолчанию `admins` содержит `{{author}}` и `{{author_twink}}`. Перед использованием `Tools.isPerm` настройте список для своего сервера; пустой список отключает этот обход.
 
-`admins` — глобальный fallback для `Tools.isPerm`, если `PermissionNode.isAdminSkip()` возвращает `false`. Он распространяется и на собственные каталоги прав плагинов, реализующие этот интерфейс. При `true` обычная проверка права остаётся обязательной; прямой API платформы не использует этот fallback.
+`admins` - глобальный fallback для `Tools.isPerm`, если `PermissionNode.isAdminSkip()` возвращает `false`. Он распространяется и на собственные каталоги прав плагинов, реализующие этот интерфейс. При `true` обычная проверка права остаётся обязательной; прямой API платформы не использует этот fallback.
 
 ### HTTP-заголовки
 
-Значение `headers` — строка JSON. Ключ верхнего уровня должен точно совпадать с URL запроса после подстановки `<prefix>` и `<site_url>`; значение — объект со строковыми заголовками. Заголовки из аргумента метода имеют приоритет над конфигурацией, совпадение имени заголовка следует правилам HTTP.
+Значение `headers` - строка JSON. Ключ верхнего уровня должен точно совпадать с URL запроса после подстановки `<prefix>` и `<site_url>`; значение - объект со строковыми заголовками. Заголовки из аргумента метода имеют приоритет над конфигурацией, совпадение имени заголовка следует правилам HTTP.
 
 Файл `info.yml`:
 
@@ -196,9 +196,9 @@ headers: "{\"https://example.com/api\":{\"Authorization\":\"Bearer EXAMPLE_KEY\"
 
 Пакет `net.dehasher.hlib.file.configuration` повторяет привычную модель Bukkit:
 
-- `MemoryConfiguration` — конфигурация в памяти.
-- `YamlConfiguration` — UTF-8 YAML-файл или строка.
-- `ConfigurationSection` — `getString`, `getInt`, `getList`, `getObject`, `createSection` и defaults.
-- `FileConfiguration` — загрузка/сохранение `File`, `Reader` и строки.
+- `MemoryConfiguration` - конфигурация в памяти.
+- `YamlConfiguration` - UTF-8 YAML-файл или строка.
+- `ConfigurationSection` - `getString`, `getInt`, `getList`, `getObject`, `createSection` и defaults.
+- `FileConfiguration` - загрузка/сохранение `File`, `Reader` и строки.
 
 Переданный в `FileConfiguration.load(Reader)` reader закрывается внутри метода. Настройка `YamlConfiguration.options().indent(...)` при прямом API в текущей версии фактически не меняет отступ SnakeYAML dump.

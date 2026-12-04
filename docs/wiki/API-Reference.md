@@ -4,10 +4,10 @@
 
 Обозначения:
 
-- **Основной** — пригоден для обычного кода плагина.
-- **Интеграция** — требует указанный сторонний плагин или API.
-- **Низкоуровневый** — требует проверки на целевой версии сервера.
-- **Внутренний** — создан для инфраструктуры HLib; использовать как стабильный API не рекомендуется.
+- **Основной** - пригоден для обычного кода плагина.
+- **Интеграция** - требует указанный сторонний плагин или API.
+- **Низкоуровневый** - требует проверки на целевой версии сервера.
+- **Внутренний** - создан для инфраструктуры HLib; использовать как стабильный API не рекомендуется.
 
 Исходники: [`src/main/java/net/dehasher/hlib`](https://github.com/deHasher/HLib/tree/master/src/main/java/net/dehasher/hlib).
 
@@ -111,7 +111,7 @@
 
 ## Высокоуровневые конфигурации
 
-В этом разделе `file.ConfigurationSection` — пустой маркер Java-объекта. Не путайте его с полным YAML-интерфейсом `file.configuration.ConfigurationSection` ниже.
+В этом разделе `file.ConfigurationSection` - пустой маркер Java-объекта. Не путайте его с полным YAML-интерфейсом `file.configuration.ConfigurationSection` ниже.
 
 | Класс | Назначение | Статус и важные условия |
 | --- | --- | --- |
@@ -193,7 +193,7 @@
 
 Собственный пакет `net.dehasher.hlib.wrapper.packet.bukkit` удалён целиком (26 Java-файлов). Вместо него используются `com.github.retrooper.packetevents.wrapper.play.client` и `.server` из отдельного PacketEvents {{dependency_version_packetevents}}. API HLib не содержит адаптеров совместимости со старыми wrappers.
 
-`PacketEventsHook` — высокоуровневый helper, а не собственный codec: `ArmorStand` возвращает нативные spawn/metadata/equipment wrappers, `GameEvent` отправляет game-state пакет, регистрация listeners хранит владельца для корректного снятия при отключении.
+`PacketEventsHook` - высокоуровневый helper, а не собственный codec: `ArmorStand` возвращает нативные spawn/metadata/equipment wrappers, `GameEvent` отправляет game-state пакет, регистрация listeners хранит владельца для корректного снятия при отключении.
 
 Примеры и lifecycle: [PacketEvents и пакеты](Packets).
 

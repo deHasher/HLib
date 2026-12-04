@@ -6,7 +6,7 @@
 
 <img src="https://count.getloli.com/@:hlib?name=%3Ahlib&theme=booru-helltaker&padding=1&offset=0&align=top&scale=1&pixelated=1&darkmode=auto" alt=""/>
 
-HLib — публичная библиотека-плагин с общим API для разработки Minecraft-плагинов. Она собирает в одном JAR работу с цветами и Adventure-компонентами, планировщиком, YAML-конфигурациями, предметами, MySQL/MariaDB, Redis, популярными плагинами и PacketEvents.
+HLib - публичная библиотека-плагин с общим API для разработки Minecraft-плагинов. Она собирает в одном JAR работу с цветами и Adventure-компонентами, планировщиком, YAML-конфигурациями, предметами, MySQL/MariaDB, Redis, популярными плагинами и PacketEvents.
 
 Один `HLib.jar` содержит точки входа для Paper и Velocity. HLib устанавливается рядом с вашим плагином и подключается к проекту как `compileOnly`: в свой JAR библиотеку встраивать не нужно.
 
@@ -118,7 +118,7 @@ public final class JoinListener implements Listener {
 
 - [Быстрый старт](https://github.com/deHasher/HLib/wiki/Getting-Started)
 - [Основной API](https://github.com/deHasher/HLib/wiki/Core-API)
-- [Инвентарные меню](https://github.com/deHasher/HLib/wiki/Menus) — [размер окна и позиции предметов](https://github.com/deHasher/HLib/wiki/Menus#размер-окна-и-позиции-предметов)
+- [Инвентарные меню](https://github.com/deHasher/HLib/wiki/Menus) - [размер окна и позиции предметов](https://github.com/deHasher/HLib/wiki/Menus#размер-окна-и-позиции-предметов)
 - [Конфигурации](https://github.com/deHasher/HLib/wiki/Configuration)
 - [MySQL, MariaDB и Redis](https://github.com/deHasher/HLib/wiki/Databases)
 - [Интеграции](https://github.com/deHasher/HLib/wiki/Integrations)
@@ -138,7 +138,7 @@ public final class JoinListener implements Listener {
 
 ## Сборка из исходников
 
-Для сборки и CI используйте JDK из `java_version_build`. Целевую версию байткода задаёт `java_version_target`, версию JDK для Checkstyle — `java_version_checkstyle`. [Параметры сборки](gradle.properties)
+Для сборки и CI используйте JDK из `java_version_build`. Целевую версию байткода задаёт `java_version_target`, версию JDK для Checkstyle - `java_version_checkstyle`. [Параметры сборки](gradle.properties)
 
 ```powershell
 .\gradlew.bat clean build

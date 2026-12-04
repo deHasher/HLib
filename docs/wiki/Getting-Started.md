@@ -6,7 +6,7 @@
 
 - Для сборки исходников используйте JDK {{java_version_build}}; полный `build` также использует JDK {{java_version_checkstyle}} для Checkstyle.
 - Единственный серверный дескриптор `paper-plugin.yml` объявляет API `{{api_version_paper}}`; metadata Velocity сохраняется отдельно.
-- Для запуска HLib требуется Java 25 на Paper и Velocity. Минимальная серверная платформа — Paper 1.21.11. Старые Bukkit/Paper не поддерживаются. [Требования Paper](https://docs.papermc.io/paper/getting-started/).
+- Для запуска HLib требуется Java 25 на Paper и Velocity. Минимальная серверная платформа - Paper 1.21.11. Старые Bukkit/Paper не поддерживаются. [Требования Paper](https://docs.papermc.io/paper/getting-started/).
 
 Собственные классы HLib компилируются в bytecode Java {{java_version_target}}. Это не обещание поддержки любой платформы на Java {{java_version_target}}; низкоуровневые API и интеграции зависят от версии Minecraft.
 
@@ -15,7 +15,7 @@
 1. Скачайте [последний HLib.jar](https://github.com/deHasher/HLib/releases/latest/download/HLib.jar).
 2. Скопируйте его в корневой каталог `plugins/` Paper или Velocity.
 3. Полностью перезапустите платформу.
-4. На Paper выполните `/plugins`, на Velocity — `/velocity plugins`.
+4. На Paper выполните `/plugins`, на Velocity - `/velocity plugins`.
 
 На любой ОС, кроме Windows, HLib проверяет обновление до загрузки конфигурации. Если `{{url_site_api}}/plugins` недоступен, текущая реализация завершает работу всей платформы. Если найдена новая версия, HLib скачивает её поверх текущего JAR и тоже завершает платформу для последующего перезапуска.
 
@@ -133,7 +133,7 @@ public final class VelocityMessages {
 
 ## 7. Подключайте только нужные дополнения
 
-Если код импортирует `PacketEventsHook`, `LuckPermsHook`, `NexoHook` или другой hook, API соответствующего плагина тоже должно быть в `compileOnly` вашего проекта, а сам плагин — установлен на сервере.
+Если код импортирует `PacketEventsHook`, `LuckPermsHook`, `NexoHook` или другой hook, API соответствующего плагина тоже должно быть в `compileOnly` вашего проекта, а сам плагин - установлен на сервере.
 
 Перед вызовом hook проверяйте его после загрузки всех плагинов:
 
@@ -149,11 +149,11 @@ PlaceholderAPI необязателен: без него `PlaceholderAPIHook` о
 
 ## Куда дальше
 
-- [Основной API](Core-API) — сообщения, задачи, cooldown, предметы и утилиты.
-- [Конфигурации](Configuration) — типизированные YAML-файлы.
-- [Базы данных](Databases) — MySQL, MariaDB и Redis.
-- [Интеграции](Integrations) — возможности и требования каждого hook.
-- [Пакеты](Packets) — PacketEvents listeners и wrappers.
+- [Основной API](Core-API) - сообщения, задачи, cooldown, предметы и утилиты.
+- [Конфигурации](Configuration) - типизированные YAML-файлы.
+- [Базы данных](Databases) - MySQL, MariaDB и Redis.
+- [Интеграции](Integrations) - возможности и требования каждого hook.
+- [Пакеты](Packets) - PacketEvents listeners и wrappers.
 
 ## Официальные справочники платформ
 

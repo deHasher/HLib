@@ -25,7 +25,7 @@ public enum CompiledPattern {
 	GLOBAL_MESSAGE_TAG(Pattern.compile("<(?:prefix|site_url)(?=[:/>])", Pattern.CASE_INSENSITIVE)),
 	PAPI_TAG(Pattern.compile("<papi:([^<>%]+)>")),
 	CMI_TITLE_COMMAND(Pattern.compile("(?is)^( */?(?:cmi:)?cmi +titlemsg +(\\S+) +)(.+)$")),
-	CMI_TITLE_LITERAL(Pattern.compile("(?!.*-(?:in|keep|out):)[\\p{L}\\p{M}\\p{N}\\p{Zs}\\p{Sc}\\p{So}\\p{Co}_.,!?'’()+:—–/\\-]*")),
+	CMI_TITLE_LITERAL(Pattern.compile("(?!.*-(?:in|keep|out):)[\\p{L}\\p{M}\\p{N}\\p{Zs}\\p{Sc}\\p{So}\\p{Co}_.,!?'’()+:–/\\-]*")),
 	COMMAND_ARGUMENT(Pattern.compile("[\\p{L}\\p{N}_:.+/@%&=,\\-]+")),
 	AI_HTML_TAG(Pattern.compile("(?i)<(/?)(b|strong|i|em|s|del|u|code|kbd|br)\\s*(/?)>")),
 	HTML_ENTITY(Pattern.compile("&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]+);")),
