@@ -12,7 +12,8 @@ import net.dehasher.hlib.data.Platform;
 import net.dehasher.hlib.platform.velocity.HLib;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
 import org.slf4j.Logger;
@@ -140,14 +141,17 @@ public class Informer {
 		return console ? text : ChatLinks.link(text);
 	}
 
-	private record ChatLink(int start, int end, ClickEvent click) {
+	private record ChatLink(int start, int end, Style style) {
+		@SuppressWarnings("HttpUrlsUsage")
 		private static ChatLink from(MatchResult match) {
 			String value = trimPunctuation(match.group());
 			String url = value.regionMatches(true, 0, "http://", 0, 7) || value.regionMatches(true, 0, "https://", 0, 8) ? value : "https://" + value;
 			try {
 				URI uri = URI.create(url);
 				if (uri.getHost() == null || uri.getHost().length() > 253 || uri.getPort() > 65_535) return null;
-				return new ChatLink(match.start(), match.start() + value.length(), ClickEvent.openUrl(url));
+				Style style = MiniMessage.miniMessage().deserialize("<click:open_url:'<url>'><label></click>",
+						Color.interactionValue("url", url), Placeholder.unparsed("label", value)).style();
+				return new ChatLink(match.start(), match.start() + value.length(), style);
 			} catch (IllegalArgumentException _) {
 				return null;
 			}
@@ -221,7 +225,7 @@ public class Informer {
 					int from = Math.max(position, link.start());
 					int to = Math.min(end, link.end());
 					if (position < from) children.add(Component.text(text.content().substring(position - start, from - start)));
-					children.add(Component.text(text.content().substring(from - start, to - start)).clickEvent(link.click()));
+					children.add(Component.text(text.content().substring(from - start, to - start), link.style()));
 					position = to;
 					if (link.end() <= end) index++;
 					else break;

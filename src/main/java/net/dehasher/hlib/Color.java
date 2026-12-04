@@ -16,9 +16,11 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.Context;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.TagPattern;
+import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
@@ -407,6 +409,35 @@ public final class Color {
 
 	public static String literal(String text) {
 		return text.replace("\\", "\\\\").replace("<", "\\<");
+	}
+
+	public static TagResolver interactionValue(String name, String value) {
+		String marker = "<" + name + ">";
+		Objects.requireNonNull(value);
+		return TagResolver.resolver(
+				TagResolver.resolver("click", (args, context) -> interactionTag("click", args, context, marker, value)),
+				TagResolver.resolver("insert", (args, context) -> interactionTag("insert", args, context, marker, value)));
+	}
+
+	private static Tag interactionTag(String name, ArgumentQueue args, Context context, String marker, String value) {
+		String action = name.equals("click") && args.hasNext() ? args.pop().value() : null;
+		Tag.Argument operand = args.peek();
+		if (operand == null || !marker.equals(operand.value())) {
+			args.reset();
+			return null;
+		}
+		StringBuilder template = new StringBuilder("<").append(name);
+		if (action != null) appendInteractionArgument(template, action);
+		args.pop();
+		appendInteractionArgument(template, value);
+		while (args.hasNext()) appendInteractionArgument(template, args.pop().value());
+		Style style = deserialize(MINI_MESSAGE, template.append(">x</").append(name).append(">").toString()).style();
+		if (style.isEmpty()) throw context.newException("Invalid " + name + " arguments", args);
+		return Tag.styling(builder -> builder.merge(style));
+	}
+
+	private static void appendInteractionArgument(StringBuilder template, String value) {
+		template.append(":'").append(value.replace("\\", "\\\\").replace("'", "\\'")).append("'");
 	}
 
 	public static Component componentFor(Object recipient, String message, TagResolver... tags) {
