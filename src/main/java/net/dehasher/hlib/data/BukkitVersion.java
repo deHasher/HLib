@@ -101,7 +101,7 @@ public enum BukkitVersion {
 		}
 
 		public String asPatch() {
-			return Tools.join(".", getMajor(), getMinor(), getPatch());
+			return getPatch() > 0 ? Tools.join(".", getMajor(), getMinor(), getPatch()) : asMinor();
 		}
 	}
 }
