@@ -21,8 +21,11 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public class LuckPermsHook {
 	private static final int PRIORITY = 1000;
@@ -111,6 +114,24 @@ public class LuckPermsHook {
 		}
 
 		return data;
+	}
+
+	public record Permissions(String name, Predicate<String> check) {}
+
+	public static Permissions permissions(String name) {
+		LuckPerms plugin = getPlugin();
+		try {
+			User user = plugin.getUserManager().lookupUniqueId(name)
+					.thenCompose(id -> plugin.getUserManager().loadUser(id == null ? Tools.offlineUUID(name) : id))
+					.get(5, TimeUnit.SECONDS);
+			CachedPermissionData data = user.getCachedData().getPermissionData(plugin.getContextManager().getStaticQueryOptions());
+			return new Permissions(name, permission -> data.checkPermission(permission).asBoolean());
+		} catch (InterruptedException exception) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Permission lookup interrupted", exception);
+		} catch (ExecutionException | TimeoutException exception) {
+			throw new IllegalStateException("Permission lookup failed", exception);
+		}
 	}
 
 	public static boolean hasPermission(String player, String permission) {

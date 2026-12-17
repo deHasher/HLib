@@ -189,6 +189,26 @@ public class MySQL {
 			}
 		}
 
+		@SuppressWarnings("UnusedReturnValue")
+		public int[] batch(String query, List<Object[]> rows) throws SQLException {
+			checkOpen();
+			Objects.requireNonNull(rows, "Batch rows");
+			if (rows.isEmpty()) return new int[0];
+			try (PreparedStatement statement = connection.prepareStatement(query)) {
+				int parameters = statement.getParameterMetaData().getParameterCount();
+				for (Object[] row : rows) {
+					if (row == null) throw new SQLException("Null batch row");
+					statement.clearParameters();
+					mysql.prepare(statement, row, parameters);
+					statement.addBatch();
+				}
+				int[] result = statement.executeBatch();
+				if (result.length != rows.size()) throw new SQLException("Incomplete batch result");
+				if (IntStream.of(result).anyMatch(count -> count == Statement.EXECUTE_FAILED)) throw new SQLException("Batch statement failed");
+				return result;
+			}
+		}
+
 		public long insert(String query, Object... args) throws SQLException {
 			checkOpen();
 			try (PreparedStatement statement = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
@@ -291,7 +311,10 @@ public class MySQL {
 
 	private void prepare(PreparedStatement ps, Object... args) throws SQLException {
 		if (args == null) return;
-		int paramCount = ps.getParameterMetaData().getParameterCount();
+		prepare(ps, args, ps.getParameterMetaData().getParameterCount());
+	}
+
+	private void prepare(PreparedStatement ps, Object[] args, int paramCount) throws SQLException {
 		if (paramCount != args.length) throw new SQLException("Parameter count mismatch: expected " + paramCount + ", got " + args.length);
 		for (int i = 0; i < args.length; i++) setObject(ps, i + 1, args[i]);
 	}

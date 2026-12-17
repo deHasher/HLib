@@ -62,7 +62,6 @@ dependencies {
     compileOnly("net.luckperms:api:${providers.gradleProperty("dependency_version_luckperms").get()}")
     compileOnly("org.apache.logging.log4j:log4j-core:${providers.gradleProperty("dependency_version_log4j").get()}")
     compileOnly("me.libraryaddict.disguises:libsdisguises:${providers.gradleProperty("dependency_version_libsdisguises").get()}")
-    compileOnly("com.gitlab.ruany:LiteBansAPI:${providers.gradleProperty("dependency_version_litebans").get()}")
     compileOnly("me.lucko:spark-api:${providers.gradleProperty("dependency_version_spark").get()}")
     compileOnly("com.github.MilkBowl:VaultAPI:${providers.gradleProperty("dependency_version_vault").get()}")
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:${providers.gradleProperty("dependency_version_worldguard").get()}")

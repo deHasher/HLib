@@ -32,7 +32,6 @@ HLib сохраняет PacketEvents необязательным в своём 
 | `EmoteCraftHook` | Emotecraft; транспорт определяется установленной версией стороннего плагина | play/stop emote, client detection | `reload` ожидает отсутствующие ресурсы и может удалить старые JSON |
 | `ForceResourcepacksHook` | ForceResourcepacks Velocity | поиск и обновление URL/SHA-1 pack | URL, UUID и hash не валидируются |
 | `LibsDisguisesHook` | LibsDisguises | состояние и снятие disguise | сначала проверяйте `isDisguised` |
-| `LiteBansHook` | LiteBans | ban, mute, warn и kick entries | запросы используют `ANY_SERVER_SCOPE` |
 | `LuckPermsHook` | LuckPerms | permissions, expiry, prefix/suffix, groups | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes |
 | `NexoHook` | Nexo | custom item, model, permission и item config | config перечитывается с диска; Paper manifest HLib не объявляет Nexo |
 | `PlaceholderAPIHook` | PlaceholderAPI, опционально | замена placeholders в строке или списке | без плагина возвращает вход без изменений |
@@ -58,7 +57,6 @@ HLib сохраняет PacketEvents необязательным в своём 
 | LuckPerms | `{{dependency_version_luckperms}}` |
 | WorldGuard | `{{dependency_version_worldguard}}` |
 | LibsDisguises | `{{dependency_version_libsdisguises}}` |
-| LiteBans | `{{dependency_version_litebans}}` |
 | PacketEvents | `{{dependency_version_packetevents}}` |
 | spark | `{{dependency_version_spark}}` |
 
@@ -115,7 +113,11 @@ LuckPermsHook.hasPermissionAsync(player.getUniqueId(), "example.feature")
 
 Типизированные overload `addPermission`, `addPermissionExpiry`, `removePermission`, `hasPermission` и `hasPermissionAsync` принимают `PermissionNode` из любого локального каталога. Hook использует его `getValue()`; `isAdminSkip()` относится к `Tools.isPerm` и не подменяет решение LuckPerms. Строковые overload проверок сохранены.
 
-Строковые overload по имени строят offline UUID и обычно не совпадают с UUID online-mode аккаунта. Передавайте реальный UUID.
+Методы `hasPermission(String, ...)` и `hasPermissionAsync(String, ...)` строят offline UUID по имени. Если доступен UUID учётной записи в online-mode, передавайте его напрямую.
+
+Для нескольких проверок офлайн-игрока вызывайте `LuckPermsHook.permissions(name)` в фоновом потоке. Метод ищет UUID через `lookupUniqueId`. Если запрос успешно вернул `null`, UUID вычисляется через `Tools.offlineUUID(name)`, поэтому передавайте имя с точным регистром. Затем `loadUser` загружает пользователя. Общее время ожидания двух запросов ограничено пятью секундами. Таймаут, ошибка выполнения или прерывание приводят к `IllegalStateException`. При прерывании флаг потока восстанавливается. При ошибке нельзя считать, что права у пользователя отсутствуют.
+
+Полученный `LuckPermsHook.Permissions` использует данные с `getStaticQueryOptions()` для текущего сервера. Контексты онлайн-игрока, например мир и регион, в эту проверку не входят. Передавайте результат в `Tools.isPerm(permissions, node, ...)` для проверок в рамках одной операции. Для последующих операций загружайте данные заново.
 
 `setPrefix` и `setSuffix` сначала удаляют все meta nodes соответствующего типа у пользователя, а не только значение HLib. Используйте их только если это ожидаемая политика.
 

@@ -104,7 +104,7 @@
 
 | Класс | Назначение | Статус и важные условия |
 | --- | --- | --- |
-| `MySQL` | HikariCP-пул, builder подготовленных запросов и callback-транзакции | Основной; все JDBC-операции синхронные; `Transaction` предоставляет affected rows, 64-bit generated key и typed query |
+| `MySQL` | HikariCP-пул, builder подготовленных запросов и callback-транзакции | Основной; все JDBC-операции синхронные; `Transaction` поддерживает update, batch, insert с 64-битным ключом и типизированный query |
 | `Redis` | Jedis-пул, publish и базовый Pub/Sub | Основной; подписка блокирует выделенный поток |
 
 Подключение, закрытие ресурсов и рабочие примеры: [«Базы данных»](Databases).
@@ -165,8 +165,7 @@
 | `EmoteCraftHook` | Emotecraft | Запуск и остановка анимаций |
 | `ForceResourcepacksHook` | ForceResourcepacks | Получение и обновление resource pack |
 | `LibsDisguisesHook` | LibsDisguises | Проверка и снятие disguise |
-| `LiteBansHook` | LiteBans | Проверка наказаний и чтение записей |
-| `LuckPermsHook` | LuckPerms | Prefix/suffix, права, группы и expiry |
+| `LuckPermsHook` | LuckPerms | Prefix/suffix, права, группы, expiry и проверка прав офлайн через `permissions(name)` |
 | `NexoHook` | Nexo | Custom items, модели, permission и YAML item config |
 | `PlaceholderAPIHook` | PlaceholderAPI, опционально | Подстановка placeholders или возврат исходной строки/списка |
 | `PlasmoVoiceHook` | Plasmo Voice | `hasVoiceChat(PlasmoVoiceServer, Player)`, константа permission для речи |

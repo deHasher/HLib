@@ -106,7 +106,23 @@ int[] result = mysql.query("INSERT INTO player_tags (player_id, tag) VALUES (?, 
 	.executeBatch();
 ```
 
-Batch выполняется без явной транзакции. Пустой массив означает и пустой batch, и ошибку.
+`MySQL.Query.executeBatch()` выполняется без явной транзакции. Пустой массив означает и пустой batch, и ошибку.
+
+Пакетную запись внутри одной транзакции выполняйте через `MySQL.Transaction.batch`.
+
+```java
+List<Object[]> rows = List.of(
+	new Object[]{10, "builder"},
+	new Object[]{11, "admin"}
+);
+int[] counts = mysql.transaction(transaction -> transaction.batch(
+	"INSERT INTO player_tags (player_id, tag) VALUES (?, ?)", rows
+));
+```
+
+Метод использует соединение текущей транзакции. Один подготовленный запрос получает по набору аргументов из каждого `Object[]` в порядке списка. Перед вызовом `executeBatch()` проверяются наличие каждого массива и точное количество параметров. Внутри массива допустимы значения `null` для SQL NULL. Пустой список возвращает пустой `int[]` без подготовки запроса.
+
+Для каждой строки возвращается количество изменённых записей либо `Statement.SUCCESS_NO_INFO`, когда драйвер подтверждает выполнение без точного числа. Код `Statement.EXECUTE_FAILED`, неполный результат и ошибки JDBC приводят к `SQLException`. Передайте исключение из callback наружу для отката всей транзакции.
 
 ## Транзакции
 
@@ -129,6 +145,7 @@ long purchaseId = mysql.transaction(transaction -> {
 | Метод | Результат |
 |---|---|
 | `transaction.update(sql, args...)` | Количество изменённых строк как `int` |
+| `transaction.batch(sql, rows)` | Массив JDBC-результатов `int[]` в порядке строк |
 | `transaction.insert(sql, args...)` | Generated key как `long`; требует ровно одну вставленную строку и непустой ключ |
 | `transaction.query(sql, reader, args...)` | Значение, возвращённое `reader.apply(ResultSet)` |
 | `mysql.transaction(action)` | Значение callback после успешного commit |
@@ -209,7 +226,7 @@ Cooldowner.initMySQL();
 - SELECT требует `setResult`; иначе HLib вызывает `executeUpdate`.
 - Query с `setResult` всегда использует `executeQuery`, даже если SQL является UPDATE.
 - `query(sql, true).execute()` возвращает `true` и при `SQLException`; quiet-режим не подходит для контроля успеха.
-- Batch не открывает явную транзакцию.
+- `MySQL.Query.executeBatch()` не открывает явную транзакцию. Для атомарной пакетной записи используйте `Transaction.batch`.
 - Аргументы SQL-ошибки выводятся в лог. Не передавайте секреты как параметры запросов, если их нельзя логировать.
 - `setEnabled(true)` не восстанавливает уже закрытый pool.
 - Вызывайте `mysql.shutdown()` при остановке владельца подключения.

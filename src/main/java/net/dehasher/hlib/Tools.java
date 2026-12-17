@@ -20,6 +20,7 @@ import net.dehasher.hlib.file.Configuration;
 import net.dehasher.hlib.file.ConfigurationProvider;
 import net.dehasher.hlib.file.PluginCfg;
 import net.dehasher.hlib.file.provider.StandaloneConfigurationProvider;
+import net.dehasher.hlib.hook.LuckPermsHook;
 import net.dehasher.hlib.platform.velocity.HLib;
 import net.kyori.adventure.text.Component;
 import org.bukkit.enchantments.Enchantment;
@@ -222,6 +223,15 @@ public class Tools {
 			if (permission.isAdminSkip()) return false;
 		}
 		return isAdmin(Info.admins, player.getUsername());
+	}
+
+	public static boolean isPerm(LuckPermsHook.Permissions player, PermissionNode permission, Object... custom) {
+		if (player == null) return false;
+		if (permission != null) {
+			if (player.check().test(permission.getValue() + generatePerm(custom))) return true;
+			if (permission.isAdminSkip()) return false;
+		}
+		return isAdmin(Info.admins, player.name());
 	}
 
 	// Генерируем опциональные данные права.
