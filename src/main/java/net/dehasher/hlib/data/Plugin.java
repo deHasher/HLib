@@ -18,7 +18,6 @@ public enum Plugin {
 	DELUXE_MENUS("DeluxeMenus"),
 	EMOTECRAFT("emotecraft"),
 	FAST_ASYNC_WORLD_EDIT("FastAsyncWorldEdit"),
-	FORCE_RESOURCEPACKS("ForceResourcepacks"),
 	BOT_SENTRY("BotSentry"),
 	GADGETS_MENU("GadgetsMenu"),
 	HANTIRELOG("HAntiRelog"),

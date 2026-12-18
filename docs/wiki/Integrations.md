@@ -30,7 +30,6 @@ HLib сохраняет PacketEvents необязательным в своём 
 | `ChunkyBorderHook` | ChunkyBorder | border center и size | синхронно читает `borders.json`; rectangular border не поддержан |
 | `CMIHook` | CMI и CMILib | user, vanish, god, speed, jail, metadata | большинство изменений не переключает поток автоматически |
 | `EmoteCraftHook` | Emotecraft; транспорт определяется установленной версией стороннего плагина | play/stop emote, client detection | `reload` ожидает отсутствующие ресурсы и может удалить старые JSON |
-| `ForceResourcepacksHook` | ForceResourcepacks Velocity | поиск и обновление URL/SHA-1 pack | URL, UUID и hash не валидируются |
 | `LibsDisguisesHook` | LibsDisguises | состояние и снятие disguise | сначала проверяйте `isDisguised` |
 | `LuckPermsHook` | LuckPerms | permissions, expiry, prefix/suffix, groups | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes |
 | `NexoHook` | Nexo | custom item, model, permission и item config | config перечитывается с диска; Paper manifest HLib не объявляет Nexo |

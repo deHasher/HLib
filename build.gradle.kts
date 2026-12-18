@@ -82,7 +82,6 @@ dependencies {
     compileOnly(files("libs/CMI-LEAKED.jar"))
     compileOnly(files("libs/MobFarmManager-LEAKED.jar"))
     compileOnly(files("libs/BotSentry-LEAKED.jar"))
-    compileOnly(files("libs/ForceResourcepacks-LEAKED.jar"))
     compileOnly(files("libs/Nexo-LEAKED.jar"))
 
     // Аннотации.
