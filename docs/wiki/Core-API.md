@@ -329,6 +329,7 @@ Matcher matcher = CompiledPattern.CART_PLACEHOLDER.matcher("give <player> diamon
 | `HTML_ENTITY` | Числовая десятичная, числовая HEX или именованная entity с `&` и `;`; синтаксический поиск без проверки существования имени и декодирования |
 | `BLOCK_SEGMENT_AMOUNT` | `segment_amount=` и одна или более ASCII-цифр; `group(1)` содержит число. Поддерживает чтение и `matcher(...).replaceFirst(...)` |
 | `CONFIG_IDENTIFIER` | 1–64 символа: строчные ASCII-буквы, цифры, `_` и `-`; отличается от `DASHED_IDENTIFIER_32` длиной и разрешённым подчёркиванием |
+| `MINECRAFT_RELEASE` | Числовой релиз Java Edition из двух или трёх частей. Группа 1 содержит номер без патча. Используется для новых версий вне каталога. |
 | `MINECRAFT_TEXTURE_HASH` | Непустая последовательность ASCII HEX-символов `0–9a–fA–F` без ограничения длины; синтаксис идентификатора текстуры Minecraft, без проверки наличия изображения |
 | `HEX_64_LOWERCASE` | Ровно 64 ASCII HEX-символа `0–9a–f`, только нижний регистр |
 | `HEX_64` | Ровно 64 ASCII HEX-символа `0–9a–fA–F`, оба регистра |
@@ -433,7 +434,6 @@ public enum Permission implements PermissionNode {
 
 | Класс | Когда использовать |
 |---|---|
-| `Reflections` | загрузка собственного versioned NMS bridge |
 | `Requestor` | временные запросы; корректно используйте только `TimeUnit.SECONDS` |
 | `Performance` | локальные метрики и обмен через Redis; CPU/TPS/MSPT через Spark |
 | `data.HPlayer` | собственный числовой ID и имя игрока в SQL; требуется явная инициализация |
@@ -446,9 +446,72 @@ public enum Permission implements PermissionNode {
 
 ## Минимальная версия и NMS
 
-Bukkit/Paper-путь рассчитан на Paper 1.21.11 и Java 25. `Tools.requireBukkitVersion` сравнивает полную версию с patch-компонентом, enum `BukkitVersion` содержит поколения `V1_21` и `V26`. PacketEventsHook использует современный протокол через нативные типы PacketEvents; прежнего исключения для ProtocolLibHook больше нет. Это версия серверного API, а не обещание совместимости каждого клиентского протокола.
+Bukkit/Paper-путь рассчитан на Java 25. В `BukkitVersion` каждому релизу Java Edition соответствует своя константа. Например, `parse("1.11")` и `parse("1.11.0")` возвращают `v1_11_0`. У `v26_1_0` метод `asPatch()` возвращает `"26.1"`, а `name()` даёт готовое имя пакета `"v26_1_0"`. Метод `parse` также принимает имя константы и строку Bukkit вида `1.21.11-R0.1-SNAPSHOT`. Неизвестная версия даёт `null`.
 
-`NMS.VERSION` определяется поиском версионного `CraftWorld`; при отсутствии подходящего класса возвращается `UNKNOWN`. На Paper 1.21.11 штатный classloader преобразует reflection-имя `v1_21_R7.CraftWorld` в актуальный класс без версии в пакете. `Reflections` сохраняет загрузку самостоятельных версионных адаптеров. Константы эффектов, частиц, зачарований и типов сущностей, а также обёртка `NMS.Inventory` удалены: потребители вызывают `PotionEffectType`, `Particle`, `Enchantment`, `EntityType` и `InventoryView` напрямую. Например, `ItemsController.toggleGlowing` использует `Enchantment.LUCK_OF_THE_SEA`, а чтение предмета по raw slot выполняется через `view.getItem(slot)` с прежними параметрами. `NMS.getSound` и `NMS.Packets` сохранены. `AttributeController` возвращает типизированные `Attribute` и `AttributeInstance` из Registry.
+### Версия сервера
+
+`BukkitVersion.current()` определяет релиз по `Bukkit.getMinecraftVersion()`. На прокси или при неизвестном релизе результат равен `null`. На Paper вызывайте метод после инициализации Bukkit. Флаг `isSupported()` относится только к серверу. Он включён у `v1_21_11` и `v26_4_1`. Метод `requireSupported()` возвращает один из этих релизов или выбрасывает `UnsupportedOperationException` до загрузки адаптера.
+
+```java
+BukkitVersion server = BukkitVersion.requireSupported();
+String major = server.asMajor();
+String minor = server.asMinor();
+String patch = server.asPatch();
+int protocol = server.getProtocol();
+BukkitVersion.PackFormat format = server.getPackFormat();
+```
+
+| Константа | `asMajor()` | `asMinor()` | `asPatch()` |
+| --- | --- | --- | --- |
+| `v1_21_11` | `"1"` | `"1.21"` | `"1.21.11"` |
+| `v26_1_0` | `"26"` | `"26.1"` | `"26.1"` |
+| `v26_4_1` | `"26"` | `"26.4"` | `"26.4.1"` |
+
+В HLib 10.1 методы форматирования перенесены в сам enum. При переходе с предыдущей версии замените обращения к удалённым `CurrentVersionInfo`, `Tools.getBukkitVersionAsMajor()`, `Tools.getBukkitVersionAsMinor()` и `Tools.getBukkitVersionAsPatch()` на методы релиза и пересоберите плагин. Для полной строки релиза используйте `asPatch()`. Нулевой патч сохраняется в `name()`.
+
+Если нужна строка версии даже для будущего релиза, вызывайте `BukkitVersion.currentAsPatch()`. Например, для ещё не внесённой в каталог версии `26.5.0` он вернёт `"26.5"`, а `current()` вернёт `null`. На Velocity и для строк вида `26.4.1-rc-1` оба метода возвращают `null`. `Translator.init()` берёт эту строку для выбора языкового манифеста. При отсутствии номера загрузка не планируется.
+
+Для проверки минимальной версии сервера используйте `Tools.requireBukkitVersion(...)`. Например, эта строка завершает метод на версиях Paper ниже 26.1.
+
+```java
+if (!Tools.requireBukkitVersion(BukkitVersion.v26_1_0)) return;
+```
+
+Сравнение учитывает патч и работает с новыми числовыми релизами вне каталога. Версия 26.4 проходит проверку на минимум 26.1, хотя `v26_4_0.isSupported()` возвращает `false`. На Paper без числовой версии результат равен `false`. На Velocity `Tools.requireBukkitVersion(...)` всегда возвращает `true`.
+
+Если пакеты адаптеров названы по релизам, подставляйте `name()` и используйте загрузчик плагина, которому принадлежат классы. Пример для `<пакет плагина>.nms.<релиз>.Paper<имя интерфейса>` с публичным конструктором без аргументов.
+
+```java
+static <T> T loadAdapter(Class<?> plugin, Class<T> type) throws ReflectiveOperationException {
+	BukkitVersion server = BukkitVersion.requireSupported();
+	String name = plugin.getPackageName() + ".nms." + server.name() + ".Paper" + type.getSimpleName();
+	return plugin.getClassLoader().loadClass(name).asSubclass(type).getConstructor().newInstance();
+}
+```
+
+Для интерфейса `Bridge` в плагине из пакета `example` этот код на Paper 1.21.11 загрузит `example.nms.v1_21_11.PaperBridge`. Если конструктор принимает аргументы, передайте их типы в `getConstructor(...)`, а значения в `newInstance(...)`.
+
+### Протокол клиента и формат пакета ресурсов
+
+`getProtocol()` возвращает один `int`. Обратный поиск учитывает точные совпадения. `versionsForProtocol` возвращает неизменяемый список в порядке выхода, `parseProtocol` выбирает последний релиз из него. Для неизвестного номера результаты равны пустому списку и `null` соответственно. Например, номер 775 встречается у 26.1, 26.1.1 и 26.1.2. Номер 47 совпадает даже у 1.4.2 и всей ветки 1.8. В список также попадают серверные выпуски, например 1.0.1 для протокола 22. По одному номеру нельзя подтвердить точный патч клиента или выбрать серверный адаптер.
+
+```java
+List<BukkitVersion> releases = BukkitVersion.versionsForProtocol(775);
+BukkitVersion latest = BukkitVersion.parseProtocol(775);
+BukkitVersion.PackFormat format = BukkitVersion.v26_3_0.getPackFormat();
+```
+
+`getPackFormat()` возвращает формат пакета ресурсов. Для релизов до 1.6.1 отсутствие формата обозначается `PackFormat(0, 0)`. У `PackFormat` две целочисленные части. Для 26.3 это `major() == 97` и `minor() == 1`. У 1.21.11 протокол 774 и формат 75.0, у 26.4.1 протокол 779 и формат 104.0. При выводе через `toString()` нулевая младшая часть опускается.
+
+Каталог охватывает 106 релизов от 1.0.0 до 26.4.1. Список сверен с [манифестом Mojang](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) с учётом серверного выпуска [1.0.1](https://minecraft.wiki/w/Java_Edition_1.0.1), релиза [1.5](https://minecraft.wiki/w/Java_Edition_1.5) и исключения предварительной версии [1.7.3](https://minecraft.wiki/w/Java_Edition_1.7.3). Источники данных о [протоколах](https://github.com/PrismarineJS/minecraft-data/blob/master/data/pc/common/protocolVersions.json), [форматах ресурсов](https://minecraft.wiki/w/Tutorial:Creating_a_resource_pack) и [метаданных релизов с 1.14](https://raw.githubusercontent.com/misode/mcmeta/summary/versions/data.json).
+
+### Ревизии CraftBukkit
+
+PacketEventsHook использует современный протокол через нативные типы PacketEvents. Поддержка конкретных клиентских подключений зависит от сетевого стека сервера.
+
+`NMS.VERSION` хранит ревизию CraftBukkit. На поддерживаемом сервере `server.asMinor()` задаёт ветку поиска `CraftWorld`. Если подходящего класса нет или версия не поддерживается, результат равен `UNKNOWN`. На Paper 1.21.11 штатный classloader преобразует reflection-имя `v1_21_R7.CraftWorld` в актуальный класс без версии в пакете.
+
+Константы эффектов, частиц, зачарований и типов сущностей, а также обёртка `NMS.Inventory` удалены: потребители вызывают `PotionEffectType`, `Particle`, `Enchantment`, `EntityType` и `InventoryView` напрямую. Например, `ItemsController.toggleGlowing` использует `Enchantment.LUCK_OF_THE_SEA`, а чтение предмета по raw slot выполняется через `view.getItem(slot)` с прежними параметрами. `NMS.getSound` и `NMS.Packets` сохранены. `AttributeController` возвращает типизированные `Attribute` и `AttributeInstance` из Registry.
 
 Профили голов настраиваются через `ItemBuilder.setHeadProfile`, `setHeadOwner` и `setHeadTexture`; прежний `Tools.headModify` удалён без адаптера. `Tools.getDamager` получает владельца любого `Projectile`, включая `Firework`, через `getShooter()`: вызывающий код задаёт его через `setShooter()`. Metadata `arrow-firework-shooter` больше не читается. `Performance.gc()` удалён: на поддерживаемых версиях он ничего не выполнял.
 

@@ -1,107 +1,256 @@
 package net.dehasher.hlib.data;
 
 import lombok.Getter;
-import net.dehasher.hlib.Tools;
-
+import org.bukkit.Bukkit;
+import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-// https://ru.minecraft.wiki/w/Версия_протокола
-@Getter
 public enum BukkitVersion {
-	V1_8(47),
-	V1_9(107, 108, 109, 110),
-	V1_10(210),
-	V1_11(315, 316),
-	V1_12(335, 338, 340),
-	V1_13(393, 401, 404),
-	V1_14(477, 480, 485, 490, 498),
-	V1_15(573, 575, 578),
-	V1_16(735, 736, 751, 753, 754),
-	V1_17(755, 756),
-	V1_18(757, 758),
-	V1_19(759, 760, 761, 762),
-	V1_20(763, 764, 765, 766),
-	V1_21(767, 768, 769, 770, 771, 772, 773, 774),
-	V26(775, 776, 777, 778, 779);
+	v1_0_0(22),
+	v1_0_1(22),
+
+	v1_1_0(23),
+
+	v1_2_1(28),
+	v1_2_2(28),
+	v1_2_3(28),
+	v1_2_4(29),
+	v1_2_5(29),
+
+	v1_3_1(39),
+	v1_3_2(39),
+
+	v1_4_2(47),
+	v1_4_4(49),
+	v1_4_5(49),
+	v1_4_6(51),
+	v1_4_7(51),
+
+	v1_5_0(60),
+	v1_5_1(60),
+	v1_5_2(61),
+
+	v1_6_1(73, 1),
+	v1_6_2(74, 1),
+	v1_6_4(78, 1),
+
+	v1_7_2(4, 1),
+	v1_7_4(4, 1),
+	v1_7_5(4, 1),
+	v1_7_6(5, 1),
+	v1_7_7(5, 1),
+	v1_7_8(5, 1),
+	v1_7_9(5, 1),
+	v1_7_10(5, 1),
+
+	v1_8_0(47, 1),
+	v1_8_1(47, 1),
+	v1_8_2(47, 1),
+	v1_8_3(47, 1),
+	v1_8_4(47, 1),
+	v1_8_5(47, 1),
+	v1_8_6(47, 1),
+	v1_8_7(47, 1),
+	v1_8_8(47, 1),
+	v1_8_9(47, 1),
+
+	v1_9_0(107, 2),
+	v1_9_1(108, 2),
+	v1_9_2(109, 2),
+	v1_9_3(110, 2),
+	v1_9_4(110, 2),
+
+	v1_10_0(210, 2),
+	v1_10_1(210, 2),
+	v1_10_2(210, 2),
+
+	v1_11_0(315, 3),
+	v1_11_1(316, 3),
+	v1_11_2(316, 3),
+
+	v1_12_0(335, 3),
+	v1_12_1(338, 3),
+	v1_12_2(340, 3),
+
+	v1_13_0(393, 4),
+	v1_13_1(401, 4),
+	v1_13_2(404, 4),
+
+	v1_14_0(477, 4),
+	v1_14_1(480, 4),
+	v1_14_2(485, 4),
+	v1_14_3(490, 4),
+	v1_14_4(498, 4),
+
+	v1_15_0(573, 5),
+	v1_15_1(575, 5),
+	v1_15_2(578, 5),
+
+	v1_16_0(735, 5),
+	v1_16_1(736, 5),
+	v1_16_2(751, 6),
+	v1_16_3(753, 6),
+	v1_16_4(754, 6),
+	v1_16_5(754, 6),
+
+	v1_17_0(755, 7),
+	v1_17_1(756, 7),
+
+	v1_18_0(757, 8),
+	v1_18_1(757, 8),
+	v1_18_2(758, 8),
+
+	v1_19_0(759, 9),
+	v1_19_1(760, 9),
+	v1_19_2(760, 9),
+	v1_19_3(761, 12),
+	v1_19_4(762, 13),
+
+	v1_20_0(763, 15),
+	v1_20_1(763, 15),
+	v1_20_2(764, 18),
+	v1_20_3(765, 22),
+	v1_20_4(765, 22),
+	v1_20_5(766, 32),
+	v1_20_6(766, 32),
+
+	v1_21_0(767, 34),
+	v1_21_1(767, 34),
+	v1_21_2(768, 42),
+	v1_21_3(768, 42),
+	v1_21_4(769, 46),
+	v1_21_5(770, 55),
+	v1_21_6(771, 63),
+	v1_21_7(772, 64),
+	v1_21_8(772, 64),
+	v1_21_9(773, 69),
+	v1_21_10(773, 69),
+	v1_21_11(774, 75, 0, true),
+
+	v26_1_0(775, 84),
+	v26_1_1(775, 84),
+	v26_1_2(775, 84),
+
+	v26_2_0(776, 88),
+
+	v26_3_0(777, 97, 1),
+
+	v26_4_0(778, 104),
+	v26_4_1(779, 104, 0, true);
+
+	private static final Map<String, BukkitVersion> BY_VERSION = new ConcurrentHashMap<>();
+	private static final Map<Integer, List<BukkitVersion>> BY_PROTOCOL = Stream.of(values())
+			.collect(Collectors.groupingBy(BukkitVersion::getProtocol, Collectors.toUnmodifiableList()));
+
+	static {
+		Stream.of(values()).forEach(version -> {
+			BY_VERSION.put(version.name(), version);
+			BY_VERSION.put(version.asPatch(), version);
+			if (version.name().endsWith("_0")) BY_VERSION.put(version.asPatch() + ".0", version);
+		});
+	}
 
 	private final String value;
-	private final Integer[] protocol;
-
-	BukkitVersion(Integer... protocol) {
-		this.value = this.name()
-				.replace("V", "")
-				.replace("_", ".");
-		this.protocol = protocol;
-	}
-
-	public static BukkitVersion parseProtocol(int protocol) {
-		return Stream.of(values())
-				.filter(v -> protocol >= Stream.of(v.getProtocol())
-						.min(Integer::compare)
-						.orElse(Integer.MAX_VALUE)
-						&& protocol <= Stream.of(v.getProtocol())
-						.max(Integer::compare)
-						.orElse(Integer.MIN_VALUE))
-				.findFirst()
-				.orElse(null);
-	}
-
-	public enum Revision {
-		R1, R2, R3, R4, R5, R6, R7, R8, R9, R10
-	}
-
-	public enum Component {
-		MAJOR, MINOR, PATCH
-	}
-
-	public enum Qualifier {
-		SNAPSHOT, ALPHA, BETA, RC, RELEASE
-	}
-
 	@Getter
-	public static final class CurrentVersionInfo {
+	private final int protocol;
+	@Getter
+	private final PackFormat packFormat;
+	@Getter
+	private final boolean supported;
 
-		private final int major;
-		private final int minor;
-		private final int patch;
+	BukkitVersion(int protocol) {
+		this(protocol, 0);
+	}
 
-		private CurrentVersionInfo(int major, int minor, int patch) {
-			this.major = major;
-			this.minor = minor;
-			this.patch = patch;
-		}
+	BukkitVersion(int protocol, int packMajor) {
+		this(protocol, packMajor, 0, false);
+	}
 
-		public static CurrentVersionInfo parse() {
-			if (Platform.get().isProxy()) return new CurrentVersionInfo(0, 0, 0);
+	BukkitVersion(int protocol, int packMajor, int packMinor) {
+		this(protocol, packMajor, packMinor, false);
+	}
 
-			String version = org.bukkit.Bukkit.getBukkitVersion().split("-")[0];
-			String[] parts = version.split("\\.");
+	BukkitVersion(int protocol, int packMajor, int packMinor, boolean supported) {
+		String version = name().substring(1).replace("_", ".");
+		this.value = version.endsWith(".0") ? version.substring(0, version.length() - 2) : version;
+		this.protocol = protocol;
+		this.packFormat = new PackFormat(packMajor, packMinor);
+		this.supported = supported;
+	}
 
-			int major = parts.length > 0 ? parseInt(parts[0]) : 0;
-			int minor = parts.length > 1 ? parseInt(parts[1]) : 0;
-			int patch = parts.length > 2 ? parseInt(parts[2]) : 0;
+	public String asMajor() {
+		return value.substring(0, value.indexOf("."));
+	}
 
-			return new CurrentVersionInfo(major, minor, patch);
-		}
+	public String asMinor() {
+		return name().endsWith("_0") ? value : value.substring(0, value.lastIndexOf("."));
+	}
 
-		private static int parseInt(String s) {
-			try {
-				return Integer.parseInt(s);
-			} catch (Exception _) {
-				return 0;
-			}
-		}
+	public String asPatch() {
+		return value;
+	}
 
-		public String asMajor() {
-			return String.valueOf(getMajor());
-		}
+	@Nullable
+	public static BukkitVersion parse(@Nullable String version) {
+		if (version == null) return null;
+		int revision = version.indexOf("-R");
+		if (revision > 0 && revision + 2 < version.length() && Character.isDigit(version.charAt(revision + 2))) version = version.substring(0, revision);
+		return BY_VERSION.get(version);
+	}
 
-		public String asMinor() {
-			return Tools.join(".", getMajor(), getMinor());
-		}
+	public static List<BukkitVersion> versionsForProtocol(int protocol) {
+		return BY_PROTOCOL.getOrDefault(protocol, List.of());
+	}
 
-		public String asPatch() {
-			return getPatch() > 0 ? Tools.join(".", getMajor(), getMinor(), getPatch()) : asMinor();
+	@Nullable
+	public static BukkitVersion parseProtocol(int protocol) {
+		List<BukkitVersion> versions = versionsForProtocol(protocol);
+		return versions.isEmpty() ? null : versions.getLast();
+	}
+
+	@Nullable
+	public static BukkitVersion current() {
+		return parse(serverVersion());
+	}
+
+	@Nullable
+	public static String currentAsPatch() {
+		String version = serverVersion();
+		if (version == null) return null;
+
+		BukkitVersion release = parse(version);
+		if (release != null) return release.asPatch();
+
+		Matcher matcher = CompiledPattern.MINECRAFT_RELEASE.matcher(version);
+		if (!matcher.matches()) return null;
+		return version.endsWith(".0") ? matcher.group(1) : version;
+	}
+
+	public static BukkitVersion requireSupported() {
+		String version = serverVersion();
+		if (version == null) throw new UnsupportedOperationException("Bukkit server is unavailable");
+
+		BukkitVersion server = parse(version);
+		if (server == null || !server.isSupported()) throw new UnsupportedOperationException("Unsupported Minecraft server version: " + version);
+		return server;
+	}
+
+	@Nullable
+	private static String serverVersion() {
+		if (Platform.get() != Platform.BUKKIT) return null;
+		return Bukkit.getMinecraftVersion();
+	}
+
+	public record PackFormat(int major, int minor) {
+		@Override
+		public @NonNull String toString() {
+			return minor == 0 ? Integer.toString(major) : major + "." + minor;
 		}
 	}
 }

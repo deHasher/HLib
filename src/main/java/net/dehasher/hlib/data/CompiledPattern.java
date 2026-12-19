@@ -32,6 +32,7 @@ public enum CompiledPattern {
 	BLOCK_SEGMENT_AMOUNT(Pattern.compile("segment_amount=(\\d+)")),
 	CONFIG_IDENTIFIER(Pattern.compile("[a-z0-9_-]{1,64}")),
 	MINECRAFT_TEXTURE_HASH(Pattern.compile("[0-9a-fA-F]+")),
+	MINECRAFT_RELEASE(Pattern.compile("([1-9][0-9]{0,8}\\.(?:0|[1-9][0-9]{0,8}))(?:\\.(?:0|[1-9][0-9]{0,8}))?")),
 	HEX_64_LOWERCASE(Pattern.compile("[0-9a-f]{64}")),
 	HEX_64(Pattern.compile("[a-fA-F0-9]{64}")),
 	NAMESPACED_KEY(Pattern.compile("[a-z0-9._-]+:[a-z0-9/._-]+")),

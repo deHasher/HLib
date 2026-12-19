@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import lombok.AccessLevel;
 import lombok.Getter;
+import net.dehasher.hlib.data.BukkitVersion;
 import net.dehasher.hlib.data.Platform;
 import net.dehasher.hlib.platform.bukkit.HLib;
 import net.kyori.adventure.key.Key;
@@ -45,10 +46,11 @@ public final class Translator {
 	private static final Pattern FORMAT_PATTERN    = Pattern.compile("%(?:(\\d+)\\$)?(?:[-#+ 0,(<]*)?(?:\\d+)?(?:\\.\\d+)?([A-Za-z%])");
 
 	public static synchronized void init() {
+		String version = BukkitVersion.currentAsPatch();
+		if (version == null) return;
+
 		Scheduler.doAsync(() -> {
 			try {
-				String version = Tools.getBukkitVersionAsPatch();
-
 				List<LocaleFileInfo> localeFiles = syncLocaleFiles(version);
 				Map<Locale, Map<String, String>> localeTranslations = loadAllLocaleTranslations(version, localeFiles);
 				if (localeTranslations.isEmpty()) throw new IllegalStateException("Minecraft locales not loaded for version: " + version);

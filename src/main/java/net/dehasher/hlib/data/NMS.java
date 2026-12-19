@@ -3,7 +3,6 @@ package net.dehasher.hlib.data;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Sound;
-import net.dehasher.hlib.Tools;
 
 // Attribute незя тут обработать из-за несоответствия классов...
 public class NMS {
@@ -36,7 +35,10 @@ public class NMS {
 	}
 
 	private static String detectNMSVersion() {
-		String version = Tools.getBukkitVersionAsMinor().replace(".", "_") + "_R";
+		BukkitVersion server = BukkitVersion.current();
+		if (server == null || !server.isSupported()) return "UNKNOWN";
+
+		String version = server.asMinor().replace(".", "_") + "_R";
 		for (int r = 1; r <= 20; r++) {
 			String candidate = "org.bukkit.craftbukkit.v" + version + r + ".CraftWorld";
 			try {

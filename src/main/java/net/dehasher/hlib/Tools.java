@@ -50,12 +50,6 @@ public class Tools {
 	@Getter
 	private final static boolean devMode = parseDevMode();
 	@Getter
-	private static final String bukkitVersionAsMajor = BukkitVersion.CurrentVersionInfo.parse().asMajor();
-	@Getter
-	private static final String bukkitVersionAsMinor = BukkitVersion.CurrentVersionInfo.parse().asMinor();
-	@Getter
-	private static final String bukkitVersionAsPatch = BukkitVersion.CurrentVersionInfo.parse().asPatch();
-	@Getter
 	private static final String velocityVersion = parseVelocityVersion();
 	@Getter(AccessLevel.PRIVATE)
 	@Setter
@@ -367,8 +361,10 @@ public class Tools {
 	// Проверка версии ядра на заданную.
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
 	public static boolean requireBukkitVersion(BukkitVersion needed) {
-		if (Platform.get().isProxy()) return true;
-		return getRequireServerVersionCache().computeIfAbsent(needed, key -> compareVersions(getBukkitVersionAsPatch(), key.getValue()));
+		if (Platform.get() == Platform.VELOCITY) return true;
+		String version = BukkitVersion.currentAsPatch();
+		if (version == null) return false;
+		return getRequireServerVersionCache().computeIfAbsent(needed, key -> compareVersions(version, key.asPatch()));
 	}
 
 	// Проверка на винду.
