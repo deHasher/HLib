@@ -25,6 +25,7 @@ Workflow `docs` проверяет шаблоны в pull request. После у
 
 ## Стиль Java
 
+- При сравнении строк вызывайте `equals` и `equalsIgnoreCase` у проверяемого значения. Литерал, константу или её строковое представление передавайте аргументом. При перестановке сохраняйте исходное выражение и способ сравнения, например `value.equalsIgnoreCase("true")`, `object.equals(Boolean.TRUE.toString())` и `object.equals(Boolean.FALSE.toString())`. Не заменяйте константы литералами. Для возможного `null` сохраняйте прежний результат. Выражения с побочными эффектами вычисляйте один раз.
 - Для изменяемых списков используйте `Lists.newArrayList(...)` из Guava вместо `new ArrayList<>(...)`. Неизменяемые списки создавайте через `List.of(...)`, `List.copyOf(...)` или `Stream.toList()`, когда это соответствует контракту.
 - Для изменяемых карт используйте `new ConcurrentHashMap<>()` вместо `new HashMap<>()`, для множеств - `ConcurrentHashMap.newKeySet()` вместо `new HashSet<>()`. Это правило действует для новых и изменённых Java-классов целиком. Учитывайте запрет `null`; сохраняйте необходимые блокировки составных операций. Коллекции с необходимым порядком или сравнением по идентичности не заменяйте обычной конкурентной картой.
 - Поля с Lombok-аксессорами называйте в `lowerCamelCase`: `modernBlockStateIdsMap` → `getModernBlockStateIdsMap()`, без имён вида `MODERN_BLOCK_STATE_IDS_MAP` и `getMODERN_BLOCK_STATE_IDS_MAP()`.

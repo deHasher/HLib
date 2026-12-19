@@ -16,6 +16,8 @@ HLib сам не открывает SQL- или Redis-подключения. И
 
 ## MySQL и MariaDB
 
+[MariaDB Connector/J 4.0](https://mariadb.com/resources/blog/whats-new-in-mariadb-connector-j-4-0/) по умолчанию использует `sslMode=verify-full`. Серверу требуется TLS с проверяемым сертификатом. MariaDB Server 11.4+ поддерживает автоматическую проверку через обмен при аутентификации. Для более ранних серверов с собственным сертификатом задайте доверие к нему через `serverSslCert`. HLib сохраняет параметры JDBC URL и не отключает проверку TLS.
+
 ### Создание пула
 
 ```java
@@ -238,18 +240,19 @@ Cooldowner.initMySQL();
 ```java
 Redis redis = new Redis("127.0.0.1:6379", "");
 
-try (Jedis jedis = redis.getPool().getResource()) {
-	String pong = jedis.ping();
-
-	if (!"PONG".equals(pong)) {
-		throw new IllegalStateException("Redis не ответил PONG");
-	}
+try {
+	String response = redis.getClient().ping();
+	if (response == null || !response.equals("PONG")) throw new IllegalStateException("Redis не ответил PONG");
+	Tools.setRedisInstance(redis);
+} catch (RuntimeException exception) {
+	redis.shutdown();
+	throw exception;
 }
-
-Tools.setRedisInstance(redis);
 ```
 
-Constructor не проверяет соединение. Выполните `PING` самостоятельно. IPv6-адреса текущим parser не поддерживаются.
+В версии 10.0 вместо `getPool()` и `getPoolDefault()` используйте `getClient()` и пересоберите потребителей. Это один экземпляр `RedisClient` на объект `Redis`. Клиент сам берёт соединение из пула и возвращает его после команды. Его нельзя закрывать через try-with-resources на каждую операцию. За закрытие отвечает `Redis.shutdown()`.
+
+Jedis может открыть соединение при создании клиента, чтобы определить протокол. Для явной проверки доступности выполните `PING`. Таймауты соединения и чтения по-прежнему равны нулю, пустой пароль отключает аутентификацию. IPv6-адреса текущий разбор адреса не поддерживает. Для ключей с TTL используйте `redis.getClient().set(key, value, SetParams.setParams().ex(seconds))`.
 
 ### Publish
 
@@ -261,21 +264,17 @@ Scheduler.doAsync(() -> redis.publish("example:updates", "reload"));
 
 ### Subscribe
 
-`Jedis.subscribe` блокирует поток до unsubscribe. Используйте отдельный executor, а не main thread и не общий короткоживущий task.
+`RedisClient.subscribe` занимает одно соединение из пула и блокирует поток до отписки. Используйте отдельный executor, а не main thread и не общий короткоживущий task.
 
 ```java
 ExecutorService subscriberExecutor = Executors.newSingleThreadExecutor();
 
-subscriberExecutor.execute(() -> {
-	try (Jedis jedis = redis.getPool().getResource()) {
-		jedis.subscribe(new Redis.PubSub() {
-			@Override
-			public void onMessage(String channel, String message) {
-				Informer.send(channel + ": " + message);
-			}
-		}, "example:updates");
+subscriberExecutor.execute(() -> redis.getClient().subscribe(new Redis.PubSub() {
+	@Override
+	public void onMessage(String channel, String message) {
+		Informer.send(channel + ": " + message);
 	}
-});
+}, "example:updates"));
 ```
 
 При shutdown вызовите:

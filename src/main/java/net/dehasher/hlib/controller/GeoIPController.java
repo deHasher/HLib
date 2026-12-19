@@ -82,11 +82,11 @@ public final class GeoIPController {
 			try {
 				CityResponse response = getReader().city(address);
 				return new Geo(
-						Objects.toString(response.getCountry().getIsoCode(), ""),
-						Objects.toString(response.getCountry().getName(), ""),
-						Objects.toString(response.getMostSpecificSubdivision().getName(), ""),
-						Objects.toString(response.getCity().getName(), ""),
-						response.getLocation().getLatitude(), response.getLocation().getLongitude()
+						Objects.toString(response.country().isoCode(), ""),
+						Objects.toString(response.country().name(), ""),
+						Objects.toString(response.mostSpecificSubdivision().name(), ""),
+						Objects.toString(response.city().name(), ""),
+						response.location().latitude(), response.location().longitude()
 				);
 			} catch (IOException | GeoIp2Exception _) {
 				return null;
@@ -137,7 +137,7 @@ public final class GeoIPController {
 			cleanTemporaryFiles(directory);
 			if (Thread.currentThread().isInterrupted()) return;
 			URI uri = URI.create(source);
-			if (!"https".equalsIgnoreCase(uri.getScheme())) throw new IOException("GeoIP requires HTTPS");
+			if (!uri.isAbsolute() || !uri.getScheme().equalsIgnoreCase("https")) throw new IOException("GeoIP requires HTTPS");
 			temporary = Files.createTempFile(directory, ".GeoLite2-", ".mmdb");
 			request = (HttpURLConnection) uri.toURL().openConnection();
 			request.setConnectTimeout(10000);
@@ -209,7 +209,8 @@ public final class GeoIPController {
 				.withCache(new CHMCache(16384))
 				.locales(List.of(locale, "en"))
 				.build();
-		if (!"GeoLite2-City".equals(database.getMetadata().getDatabaseType())) {
+		String databaseType = database.metadata().databaseType();
+		if (databaseType == null || !databaseType.equals("GeoLite2-City")) {
 			database.close();
 			throw new IOException("Invalid GeoLite2 database type");
 		}

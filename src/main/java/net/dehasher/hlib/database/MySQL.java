@@ -76,7 +76,7 @@ public class MySQL {
 
 	private static String withDefaultTimeout(String jdbc, String driver, String name, int milliseconds) {
 		int query = jdbc.indexOf("?");
-		boolean ignoreCase = "mariadb".equals(driver);
+		boolean ignoreCase = driver != null && driver.equals("mariadb");
 		if (query >= 0 && Splitter.on("&").splitToStream(jdbc.substring(query + 1))
 				.anyMatch(parameter -> parameter.regionMatches(ignoreCase, 0, name, 0, name.length())
 						&& (parameter.length() == name.length() || parameter.charAt(name.length()) == '='))) return jdbc;

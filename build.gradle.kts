@@ -64,13 +64,13 @@ dependencies {
     compileOnly("me.libraryaddict.disguises:libsdisguises:${providers.gradleProperty("dependency_version_libsdisguises").get()}")
     compileOnly("me.lucko:spark-api:${providers.gradleProperty("dependency_version_spark").get()}")
     compileOnly("com.github.MilkBowl:VaultAPI:${providers.gradleProperty("dependency_version_vault").get()}")
+	compileOnly("com.sk89q.worldedit:worldedit-bukkit:${providers.gradleProperty("dependency_version_worldedit").get()}")
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:${providers.gradleProperty("dependency_version_worldguard").get()}")
     compileOnly("org.slf4j:slf4j-nop:${providers.gradleProperty("dependency_version_slf4j").get()}")
     compileOnly("org.projectlombok:lombok:${providers.gradleProperty("dependency_version_lombok").get()}")
 
     // Плагины, которые легче импортировать вручную, чем пытаться подгрузить их репозиторий.
 	compileOnly(files(tasks.named("velocityCompileJar")))
-    compileOnly(files("libs/FastAsyncWorldEdit.jar"))
     compileOnly(files("libs/UltimateTimber.jar"))
     compileOnly(files("libs/CMILib.jar"))
     compileOnly(files("libs/TAB.jar"))
@@ -98,7 +98,7 @@ dependencies {
     implementation("org.mariadb.jdbc:mariadb-java-client:${providers.gradleProperty("dependency_version_mariadb").get()}")
     implementation("com.maxmind.geoip2:geoip2:${providers.gradleProperty("dependency_version_geoip2").get()}")
     implementation("com.maxmind.db:maxmind-db:${providers.gradleProperty("dependency_version_maxmind").get()}")
-	implementation("org.apache.httpcomponents:httpclient:${providers.gradleProperty("dependency_version_httpclient").get()}")
+	implementation("org.apache.httpcomponents.client5:httpclient5:${providers.gradleProperty("dependency_version_httpclient").get()}")
     implementation("de.tr7zw:item-nbt-api:${providers.gradleProperty("dependency_version_itemnbt").get()}")
     implementation("dnsjava:dnsjava:${providers.gradleProperty("dependency_version_dns").get()}")
     implementation("org.gagravarr:vorbis-java-core:${providers.gradleProperty("dependency_version_vorbis").get()}")
@@ -207,20 +207,28 @@ tasks {
         archiveFileName.set(project.providers.gradleProperty("lib_name").get() + ".jar")
         destinationDirectory.set(file("$rootDir/result/"))
 
+		filesMatching("META-INF/services/**") {
+			duplicatesStrategy = DuplicatesStrategy.INCLUDE
+		}
+		mergeServiceFiles()
+
         dependencies {
             include(dependency("redis.clients:.*"))
+			include(dependency("redis.clients.authentication:.*"))
+			include(dependency("org.json:.*"))
             include(dependency("org.apache.commons:.*"))
             include(dependency("com.zaxxer:.*"))
             include(dependency("com.google.code.gson:.*"))
             include(dependency("org.yaml:.*"))
             include(dependency("com.mysql:.*"))
+			include(dependency("com.google.protobuf:.*"))
             include(dependency("org.mariadb.jdbc:.*"))
             include(dependency("com.maxmind.geoip2:.*"))
             include(dependency("com.maxmind.db:.*"))
 			include(dependency("com.fasterxml.jackson.core:.*"))
-			include(dependency("org.apache.httpcomponents:.*"))
-			include(dependency("commons-codec:.*"))
-			include(dependency("commons-logging:.*"))
+			include(dependency("com.fasterxml.jackson.datatype:.*"))
+			include(dependency("org.apache.httpcomponents.client5:.*"))
+			include(dependency("org.apache.httpcomponents.core5:.*"))
             include(dependency("de.tr7zw:.*"))
             include(dependency("dnsjava:.*"))
             include(dependency("org.gagravarr:.*"))

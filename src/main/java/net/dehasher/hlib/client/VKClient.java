@@ -8,15 +8,17 @@ import lombok.Getter;
 import lombok.Setter;
 import net.dehasher.hlib.Informer;
 import net.dehasher.hlib.Tools;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.client.methods.HttpRequestBase;
-import org.apache.http.entity.ContentType;
-import org.apache.http.entity.StringEntity;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.util.Timeout;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serial;
@@ -37,7 +39,7 @@ public final class VKClient implements AutoCloseable {
 	@Getter
 	private final String version;
 	private final Object lock = new Object();
-	private final Set<HttpRequestBase> requests = ConcurrentHashMap.newKeySet();
+	private final Set<HttpUriRequestBase> requests = ConcurrentHashMap.newKeySet();
 	private final CloseableHttpClient client;
 	private final ScheduledThreadPoolExecutor deadlines;
 	@Setter(AccessLevel.PRIVATE)
@@ -52,13 +54,18 @@ public final class VKClient implements AutoCloseable {
 		if (version == null || !version.matches("[0-9]+\\.[0-9]+")) throw new IllegalArgumentException("Некорректная версия API VK.");
 		this.token = token;
 		this.version = version;
-		this.client = HttpClientBuilder.create()
+		PoolingHttpClientConnectionManagerBuilder manager = PoolingHttpClientConnectionManagerBuilder.create()
 				.setMaxConnTotal(4)
 				.setMaxConnPerRoute(4)
+				.setDefaultConnectionConfig(ConnectionConfig.custom()
+						.setConnectTimeout(Timeout.ofSeconds(10))
+						.setSocketTimeout(Timeout.ofSeconds(30))
+						.build());
+		this.client = HttpClientBuilder.create()
+				.setConnectionManager(manager.build())
 				.setDefaultRequestConfig(RequestConfig.custom()
-						.setConnectTimeout(10000)
-						.setConnectionRequestTimeout(10000)
-						.setSocketTimeout(30000)
+						.setConnectionRequestTimeout(Timeout.ofSeconds(10))
+						.setResponseTimeout(Timeout.ofSeconds(30))
 						.setRedirectsEnabled(false)
 						.build())
 				.disableAutomaticRetries()
@@ -96,32 +103,34 @@ public final class VKClient implements AutoCloseable {
 	public JsonObject longPoll(URI endpoint, JsonObject parameters) throws IOException {
 		String host = endpoint == null ? null : endpoint.getHost();
 		if (host != null) host = host.toLowerCase();
-		if (endpoint == null || !"https".equalsIgnoreCase(endpoint.getScheme()) || endpoint.getUserInfo() != null || endpoint.getFragment() != null || endpoint.getPort() != -1 && endpoint.getPort() != 443 || host == null || !(host.endsWith(".vk.com") || host.endsWith(".vk.ru"))) {
+		if (endpoint == null || !endpoint.isAbsolute() || !endpoint.getScheme().equalsIgnoreCase("https") || endpoint.getUserInfo() != null || endpoint.getFragment() != null || endpoint.getPort() != -1 && endpoint.getPort() != 443 || host == null || !(host.endsWith(".vk.com") || host.endsWith(".vk.ru"))) {
 			throw new IllegalArgumentException("Некорректный адрес Long Poll VK.");
 		}
 		String query = encode(parameters == null ? new JsonObject() : parameters);
 		return request(new HttpGet(endpoint + (endpoint.getRawQuery() == null ? "?" : "&") + query));
 	}
 
-	private JsonObject request(HttpRequestBase request) throws IOException {
+	private JsonObject request(HttpUriRequestBase request) throws IOException {
 		ScheduledFuture<?> deadline;
 		synchronized (getLock()) {
 			if (isClosed()) throw new IOException("Клиент VK закрыт.");
 			getRequests().add(request);
-			deadline = getDeadlines().schedule(request::abort, 45, TimeUnit.SECONDS);
+			deadline = getDeadlines().schedule(request::cancel, 45, TimeUnit.SECONDS);
 		}
-		try (CloseableHttpResponse response = getClient().execute(request)) {
-			if (response.getStatusLine().getStatusCode() != 200 || response.getEntity() == null) throw new IOException("Ответ VK отклонён.");
-			try (InputStream stream = response.getEntity().getContent()) {
-				byte[] data = stream.readNBytes(2097153);
-				if (data.length > 2097152) {
-					request.abort();
-					throw new IOException("Превышен размер ответа VK.");
+		try {
+			return getClient().execute(request, response -> {
+				if (response.getCode() != 200 || response.getEntity() == null) throw new IOException("Ответ VK отклонён.");
+				try (InputStream stream = response.getEntity().getContent()) {
+					byte[] data = stream.readNBytes(2097153);
+					if (data.length > 2097152) {
+						request.cancel();
+						throw new IOException("Превышен размер ответа VK.");
+					}
+					return JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
 				}
-				return JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
-			}
+			});
 		} catch (IOException | RuntimeException _) {
-			request.abort();
+			request.cancel();
 			throw new IOException("Не удалось выполнить запрос VK.");
 		} finally {
 			deadline.cancel(false);
@@ -140,14 +149,14 @@ public final class VKClient implements AutoCloseable {
 
 	@Override
 	public void close() {
-		HttpRequestBase[] active;
+		HttpUriRequestBase[] active;
 		synchronized (getLock()) {
 			if (isClosed()) return;
 			setClosed(true);
-			active = getRequests().toArray(HttpRequestBase[]::new);
+			active = getRequests().toArray(HttpUriRequestBase[]::new);
 			getRequests().clear();
 		}
-		Stream.of(active).forEach(HttpRequestBase::abort);
+		Stream.of(active).forEach(HttpUriRequestBase::cancel);
 		getDeadlines().shutdownNow();
 		try {
 			getClient().close();

@@ -8,26 +8,21 @@ import lombok.Getter;
 import lombok.Setter;
 import net.dehasher.hlib.Informer;
 import net.dehasher.hlib.config.Info;
-import org.apache.http.HttpHost;
-import org.apache.http.auth.AuthScope;
-import org.apache.http.auth.UsernamePasswordCredentials;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.config.Registry;
-import org.apache.http.config.RegistryBuilder;
-import org.apache.http.config.SocketConfig;
-import org.apache.http.conn.socket.ConnectionSocketFactory;
-import org.apache.http.conn.socket.PlainConnectionSocketFactory;
-import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-import org.apache.http.entity.ContentType;
-import org.apache.http.entity.StringEntity;
-import org.apache.http.impl.client.BasicCredentialsProvider;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
-import org.apache.http.protocol.HttpContext;
-import org.apache.http.ssl.SSLContexts;
+import org.apache.hc.client5.http.DnsResolver;
+import org.apache.hc.client5.http.auth.AuthScope;
+import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.util.Timeout;
+import org.apache.hc.core5.util.TimeValue;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -35,6 +30,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.Socket;
+import java.net.SocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -58,28 +54,39 @@ public final class TelegramClient implements AutoCloseable {
 
 	public TelegramClient(String token) {
 		if (token == null || !token.matches("[A-Za-z0-9_:-]+")) throw new IllegalArgumentException("Некорректный токен Telegram.");
-		this.baseUrl = "https://api.telegram.org/bot" + token + "/";
+		this.baseUrl = "${url_tg_api}/bot" + token + "/";
 		String type = Info.TelegramProxy.type.toUpperCase();
 		if (!Set.of("NO_PROXY", "HTTP", "SOCKS4", "SOCKS5").contains(type)) throw new IllegalArgumentException("Неизвестный тип прокси Telegram.");
-		boolean socks = type.startsWith("SOCKS");
-		Registry<ConnectionSocketFactory> registry = RegistryBuilder.<ConnectionSocketFactory>create()
-				.register("http", PlainConnectionSocketFactory.getSocketFactory())
-				.register("https", socks ? new SocksFactory(type, Info.TelegramProxy.host, Info.TelegramProxy.port,
-						Info.TelegramProxy.username, Info.TelegramProxy.password) : SSLConnectionSocketFactory.getSocketFactory())
-				.build();
-		PoolingHttpClientConnectionManager manager = socks
-				? new PoolingHttpClientConnectionManager(registry, _ -> new InetAddress[]{InetAddress.getLoopbackAddress()})
-				: new PoolingHttpClientConnectionManager(registry);
-		manager.setDefaultSocketConfig(SocketConfig.custom().setSoTimeout(30000).build());
-		manager.setMaxTotal(4);
-		manager.setDefaultMaxPerRoute(4);
-		manager.setValidateAfterInactivity(1000);
+		PoolingHttpClientConnectionManagerBuilder manager = PoolingHttpClientConnectionManagerBuilder.create()
+				.setMaxConnTotal(4)
+				.setMaxConnPerRoute(4)
+				.setDefaultConnectionConfig(ConnectionConfig.custom()
+						.setConnectTimeout(Timeout.ofSeconds(10))
+						.setSocketTimeout(Timeout.ofSeconds(30))
+						.setValidateAfterInactivity(TimeValue.ofSeconds(1))
+						.build());
+		if (type.startsWith("SOCKS")) {
+			InetSocketAddress proxy = new InetSocketAddress(Info.TelegramProxy.host, Info.TelegramProxy.port);
+			String username = Info.TelegramProxy.username;
+			String password = Info.TelegramProxy.password;
+			manager.setDnsResolver(new DnsResolver() {
+				@Override
+				public InetAddress[] resolve(String host) {
+					return null;
+				}
+
+				@Override
+				public String resolveCanonicalHostname(String host) {
+					return host;
+				}
+			});
+			manager.setDetachedSocketFactory(_ -> new SocksSocket(type, proxy, username, password));
+		}
 		HttpClientBuilder builder = HttpClientBuilder.create()
-				.setConnectionManager(manager)
+				.setConnectionManager(manager.build())
 				.setDefaultRequestConfig(RequestConfig.custom()
-						.setConnectTimeout(10000)
-						.setConnectionRequestTimeout(10000)
-						.setSocketTimeout(30000)
+						.setConnectionRequestTimeout(Timeout.ofSeconds(10))
+						.setResponseTimeout(Timeout.ofSeconds(30))
 						.setRedirectsEnabled(false)
 						.build())
 				.disableAutomaticRetries()
@@ -90,7 +97,7 @@ public final class TelegramClient implements AutoCloseable {
 			if (!Info.TelegramProxy.username.isEmpty()) {
 				BasicCredentialsProvider credentials = new BasicCredentialsProvider();
 				credentials.setCredentials(new AuthScope(Info.TelegramProxy.host, Info.TelegramProxy.port),
-						new UsernamePasswordCredentials(Info.TelegramProxy.username, Info.TelegramProxy.password));
+						new UsernamePasswordCredentials(Info.TelegramProxy.username, Info.TelegramProxy.password.toCharArray()));
 				builder.setDefaultCredentialsProvider(credentials);
 			}
 		}
@@ -111,15 +118,20 @@ public final class TelegramClient implements AutoCloseable {
 		synchronized (getLock()) {
 			if (isClosed()) throw new IOException("Клиент Telegram закрыт.");
 			getRequests().add(request);
-			deadline = getDeadlines().schedule(request::abort, 45, TimeUnit.SECONDS);
+			deadline = getDeadlines().schedule(request::cancel, 45, TimeUnit.SECONDS);
 		}
-		try (CloseableHttpResponse response = getClient().execute(request)) {
-			if (response.getEntity() == null) throw new IOException("Пустой ответ Telegram.");
-			try (java.io.InputStream stream = response.getEntity().getContent()) {
-				byte[] data = stream.readNBytes(4194305);
-				if (data.length > 4194304) throw new IOException("Превышен размер ответа Telegram.");
-				return JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
-			}
+		try {
+			return getClient().execute(request, response -> {
+				if (response.getEntity() == null) throw new IOException("Пустой ответ Telegram.");
+				try (java.io.InputStream stream = response.getEntity().getContent()) {
+					byte[] data = stream.readNBytes(4194305);
+					if (data.length > 4194304) {
+						request.cancel();
+						throw new IOException("Превышен размер ответа Telegram.");
+					}
+					return JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
+				}
+			});
 		} catch (IOException | RuntimeException _) {
 			throw new IOException("Не удалось выполнить запрос Telegram.");
 		} finally {
@@ -139,7 +151,7 @@ public final class TelegramClient implements AutoCloseable {
 			active = getRequests().toArray(HttpPost[]::new);
 			getRequests().clear();
 		}
-		Stream.of(active).forEach(HttpPost::abort);
+		Stream.of(active).forEach(HttpPost::cancel);
 		getDeadlines().shutdownNow();
 		try {
 			getClient().close();
@@ -149,41 +161,33 @@ public final class TelegramClient implements AutoCloseable {
 	}
 
 	@Getter(AccessLevel.PRIVATE)
-	private static final class SocksFactory extends SSLConnectionSocketFactory {
+	private static final class SocksSocket extends Socket {
 		private final String type;
 		private final InetSocketAddress proxy;
 		private final String username;
 		private final String password;
 
-		private SocksFactory(String type, String host, int port, String username, String password) {
-			super(SSLContexts.createSystemDefault());
+		private SocksSocket(String type, InetSocketAddress proxy, String username, String password) {
+			super(Proxy.NO_PROXY);
 			this.type = type;
-			this.proxy = new InetSocketAddress(host, port);
+			this.proxy = proxy;
 			this.username = username;
 			this.password = password;
 		}
 
 		@Override
-		public Socket createSocket(HttpContext context) {
-			return new Socket(Proxy.NO_PROXY);
-		}
-
-		@Override
-		public Socket connectSocket(int timeout, Socket socket, HttpHost host, InetSocketAddress remote,
-				InetSocketAddress local, HttpContext context) throws IOException {
-			Socket tunnel = socket == null ? createSocket(context) : socket;
+		public void connect(SocketAddress endpoint, int timeout) throws IOException {
+			if (!(endpoint instanceof InetSocketAddress host)) throw new IOException("Invalid SOCKS destination");
 			try {
-				if (local != null) tunnel.bind(local);
-				tunnel.setSoTimeout(30000);
-				tunnel.connect(getProxy(), timeout);
-				DataInputStream input = new DataInputStream(tunnel.getInputStream());
-				DataOutputStream output = new DataOutputStream(tunnel.getOutputStream());
+				setSoTimeout(30000);
+				super.connect(getProxy(), timeout);
+				DataInputStream input = new DataInputStream(getInputStream());
+				DataOutputStream output = new DataOutputStream(getOutputStream());
 				if (getType().equals("SOCKS4")) connect4(input, output, host);
 				else connect5(input, output, host);
-				return createLayeredSocket(tunnel, host.getHostName(), host.getPort(), context);
 			} catch (IOException | RuntimeException exception) {
 				try {
-					tunnel.close();
+					close();
 				} catch (IOException closeException) {
 					exception.addSuppressed(closeException);
 				}
@@ -191,7 +195,7 @@ public final class TelegramClient implements AutoCloseable {
 			}
 		}
 
-		private void connect4(DataInputStream input, DataOutputStream output, HttpHost host) throws IOException {
+		private void connect4(DataInputStream input, DataOutputStream output, InetSocketAddress host) throws IOException {
 			if (getUsername().indexOf(0) != -1) throw new IOException("Invalid SOCKS4 username");
 			output.writeByte(4);
 			output.writeByte(1);
@@ -199,14 +203,14 @@ public final class TelegramClient implements AutoCloseable {
 			output.writeInt(1);
 			output.write(getUsername().getBytes(StandardCharsets.UTF_8));
 			output.writeByte(0);
-			output.write(host.getHostName().getBytes(StandardCharsets.US_ASCII));
+			output.write(host.getHostString().getBytes(StandardCharsets.US_ASCII));
 			output.writeByte(0);
 			output.flush();
 			if (input.readUnsignedByte() != 0 || input.readUnsignedByte() != 90) throw new IOException("SOCKS4 refused connection");
 			input.readFully(new byte[6]);
 		}
 
-		private void connect5(DataInputStream input, DataOutputStream output, HttpHost host) throws IOException {
+		private void connect5(DataInputStream input, DataOutputStream output, InetSocketAddress host) throws IOException {
 			boolean authenticate = !getUsername().isEmpty();
 			output.write(new byte[]{5, 1, (byte) (authenticate ? 2 : 0)});
 			output.flush();
@@ -223,7 +227,7 @@ public final class TelegramClient implements AutoCloseable {
 				output.flush();
 				if (input.readUnsignedByte() != 1 || input.readUnsignedByte() != 0) throw new IOException("SOCKS5 authentication failed");
 			}
-			byte[] domain = host.getHostName().getBytes(StandardCharsets.US_ASCII);
+			byte[] domain = host.getHostString().getBytes(StandardCharsets.US_ASCII);
 			output.write(new byte[]{5, 1, 0, 3, (byte) domain.length});
 			output.write(domain);
 			output.writeShort(host.getPort());

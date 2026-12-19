@@ -30,13 +30,15 @@ public record Console(CommandSender commandSender) implements ConsoleCommandSend
 	}
 
 	@Override
+	@Deprecated
 	public void sendMessage(UUID sender, @NonNull String message) {
-		if (commandSender != null) commandSender.sendMessage(message);
+		sendMessage(message);
 	}
 
 	@Override
+	@Deprecated
 	public void sendMessage(UUID sender, String... messages) {
-		if (commandSender != null) commandSender.sendMessage(messages);
+		sendMessage(messages);
 	}
 
 	@Override

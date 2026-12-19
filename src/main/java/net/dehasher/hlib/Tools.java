@@ -109,8 +109,8 @@ public class Tools {
 	public static Redis getRedis() {
 		Redis data = getRedisInstance();
 		if (data == null || !data.isEnabled()) return null;
-		try (redis.clients.jedis.Jedis jedis = data.getPool().getResource()) {
-			if (jedis == null) {
+		try (redis.clients.jedis.Connection connection = data.getClient().getPool().getResource()) {
+			if (connection == null) {
 				data.shutdown();
 				return null;
 			}

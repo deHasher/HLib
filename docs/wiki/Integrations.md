@@ -54,6 +54,7 @@ HLib сохраняет PacketEvents необязательным в своём 
 | Plasmo Voice | `{{dependency_version_plasmovoice}}` |
 | Vault | `{{dependency_version_vault}}` |
 | LuckPerms | `{{dependency_version_luckperms}}` |
+| WorldEdit | `{{dependency_version_worldedit}}` |
 | WorldGuard | `{{dependency_version_worldguard}}` |
 | LibsDisguises | `{{dependency_version_libsdisguises}}` |
 | PacketEvents | `{{dependency_version_packetevents}}` |
@@ -77,7 +78,9 @@ boolean connected = PlasmoVoiceHook.hasVoiceChat(voiceServer, player);
 
 ## Telegram
 
-HLib 6.25 предоставляет `net.dehasher.hlib.TelegramClient` с конструктором `TelegramClient(String token)`, методом `JsonObject execute(String method, JsonObject payload) throws IOException` и `close()`. Метод синхронно отправляет JSON POST к официальному Bot API и возвращает полный envelope, включая `ok: false`, `error_code` и `parameters.retry_after`.
+HLib предоставляет `net.dehasher.hlib.client.TelegramClient` с конструктором `TelegramClient(String token)`, методом `JsonObject execute(String method, JsonObject payload) throws IOException` и `close()`. Метод синхронно отправляет JSON POST к официальному Bot API и возвращает полный envelope, включая `ok: false`, `error_code` и `parameters.retry_after`.
+
+`TelegramClient` и `net.dehasher.hlib.client.VKClient` используют [Apache HttpClient 5](https://hc.apache.org/httpcomponents-client-5.6.x/migration-guide/migration-to-classic.html) версии {{dependency_version_httpclient}}. Клиенты обрабатывают ответ внутри callback и отменяют запрос по истечении срока или при закрытии. Для VK сохранены проверка HTTP 200 и предел ответа 2 MiB. В режиме SOCKS соединение с прокси и передача имени назначения происходят до штатного TLS-рукопожатия HttpClient. При обновлении HttpClient проверяйте `setDetachedSocketFactory`, отмеченный в версии 5.7 как внутренний API.
 
 Один клиент допускает до четырёх параллельных запросов, поэтому long polling не блокирует отправку уведомления. Лимиты: соединение и ожидание connection pool - 10 секунд, чтение - 30 секунд, весь запрос - 45 секунд, ответ - 4 MiB. Автоматические повторы, redirects и cookies выключены. HTTP CONNECT поддерживает scoped proxy credentials без JVM-флагов, SOCKS4a/SOCKS5 передают имя конечного хоста прокси. TLS использует стандартную проверку сертификата и hostname. Глобальные proxy properties и `Authenticator` не меняются.
 

@@ -4,7 +4,8 @@ import net.dehasher.hlib.data.Cooldown;
 import com.google.common.collect.Lists;
 import lombok.Getter;
 import net.dehasher.hlib.data.Plugin;
-import redis.clients.jedis.Jedis;
+import redis.clients.jedis.RedisClient;
+import redis.clients.jedis.params.SetParams;
 import net.dehasher.hlib.data.Platform;
 import net.dehasher.hlib.database.Redis;
 import net.dehasher.hlib.hook.SparkHook;
@@ -45,9 +46,10 @@ public class Performance {
 
 	public static void init() {
 		Scheduler.doAsync(() -> {
-			if (Tools.getRedis() == null) return;
-			try (Jedis jedis = Tools.getRedis().getPool().getResource()) {
-				jedis.subscribe(new Redis.PubSub() {
+			Redis redis = Tools.getRedis();
+			if (redis == null) return;
+			try {
+				redis.getClient().subscribe(new Redis.PubSub() {
 					@Override
 					public void onMessage(String channel, String message) {
 						try {
@@ -93,7 +95,9 @@ public class Performance {
 
 			// Сохраняем данные в память у текущего сервера.
 			put(Tools.join(":", Tools.getServerID(), online, maxOnline, cpuProcess, cpuSystem, ramTotal, ramMax, disk, tps, mspt));
-			if (!Tools.isHLibEnabled() || Tools.getRedis() == null) return;
+			if (!Tools.isHLibEnabled()) return;
+			Redis redis = Tools.getRedis();
+			if (redis == null) return;
 
 			// Перебор всех серверов, и если сервер не пинговал 5 секунд - сбрасываем значения в памяти конкретного сервера.
 			getServers().removeIf(name -> {
@@ -105,22 +109,21 @@ public class Performance {
 			});
 
 			// Отправляем временные данные на 5 секунд для парсинга на сайте.
-			try (Jedis jedis = Tools.getRedis().getPool().getResource()) {
-				jedis.setex(Tools.getServerID(), 5, Tools.join(":", online, maxOnline, cpuProcess, cpuSystem, ramTotal, ramMax, disk, tps, mspt));
-				if (Platform.get().isProxy()) {
-					LocalDateTime now = LocalDateTime.now();
-					CALENDAR.setTime(Date.from(now.toInstant(ZoneOffset.from(ZoneId.systemDefault().getRules().getOffset(Instant.now())))));
-					int minutes = CALENDAR.get(Calendar.MINUTE);
-					int hours   = CALENDAR.get(Calendar.HOUR);
-					if (minutes == 0 && hours == 0) MAX_CURRENT_ONLINE = online;
-					if (minutes % 10 == 0) jedis.setex(Tools.join("-", "HStats", "current", now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm"))), 60 * 60 * 24, String.valueOf(online));
-					AVERAGE_ONLINE.add(online);
-					jedis.set(Tools.join("-", "HStats", "daily", now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))), Tools.join(":", String.valueOf(getAverageOnline()), calcMaxOnline(-1)));
-				}
+			RedisClient client = redis.getClient();
+			client.set(Tools.getServerID(), Tools.join(":", online, maxOnline, cpuProcess, cpuSystem, ramTotal, ramMax, disk, tps, mspt), SetParams.setParams().ex(5));
+			if (Platform.get().isProxy()) {
+				LocalDateTime now = LocalDateTime.now();
+				CALENDAR.setTime(Date.from(now.toInstant(ZoneOffset.from(ZoneId.systemDefault().getRules().getOffset(Instant.now())))));
+				int minutes = CALENDAR.get(Calendar.MINUTE);
+				int hours   = CALENDAR.get(Calendar.HOUR);
+				if (minutes == 0 && hours == 0) MAX_CURRENT_ONLINE = online;
+				if (minutes % 10 == 0) client.set(Tools.join("-", "HStats", "current", now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm"))), String.valueOf(online), SetParams.setParams().ex(60 * 60 * 24));
+				AVERAGE_ONLINE.add(online);
+				client.set(Tools.join("-", "HStats", "daily", now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))), Tools.join(":", String.valueOf(getAverageOnline()), calcMaxOnline(-1)));
 			}
 
 			// Отправляем данные в pub sub redis для обработки на других серверах.
-			Tools.getRedis().publish(Performance.class.getSimpleName(), Tools.join(":", Tools.getServerID(), online, maxOnline, cpuProcess, cpuSystem, ramTotal, ramMax, disk, tps, mspt));
+			redis.publish(Performance.class.getSimpleName(), Tools.join(":", Tools.getServerID(), online, maxOnline, cpuProcess, cpuSystem, ramTotal, ramMax, disk, tps, mspt));
 		} catch (Throwable t) {
 			t.printStackTrace();
 		}

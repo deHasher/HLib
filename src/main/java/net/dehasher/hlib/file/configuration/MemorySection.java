@@ -403,9 +403,9 @@ public class MemorySection implements ConfigurationSection {
 			if (object instanceof Boolean) {
 				result.add((Boolean) object);
 			} else if (object instanceof String) {
-				if (Boolean.TRUE.toString().equals(object)) {
+				if (object.equals(Boolean.TRUE.toString())) {
 					result.add(true);
-				} else if (Boolean.FALSE.toString().equals(object)) {
+				} else if (object.equals(Boolean.FALSE.toString())) {
 					result.add(false);
 				}
 			}

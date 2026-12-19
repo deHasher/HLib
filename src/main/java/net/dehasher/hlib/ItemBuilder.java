@@ -432,9 +432,11 @@ public class ItemBuilder {
 		try {
 			JsonObject data = JsonParser.parseString(new String(Base64.getDecoder().decode(texture), StandardCharsets.UTF_8)).getAsJsonObject();
 			URI uri = URI.create(data.getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString());
+			String scheme = uri.getScheme();
+			String host = uri.getHost();
 			String path = uri.getPath();
-			if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
-					|| !"textures.minecraft.net".equalsIgnoreCase(uri.getHost()) || uri.getRawUserInfo() != null || uri.getPort() != -1
+			if (scheme == null || !(scheme.equalsIgnoreCase("https") || scheme.equalsIgnoreCase("http"))
+					|| host == null || !host.equalsIgnoreCase("textures.minecraft.net") || uri.getRawUserInfo() != null || uri.getPort() != -1
 					|| uri.getRawQuery() != null || uri.getRawFragment() != null || path == null || !path.startsWith("/texture/")) {
 				throw new IllegalArgumentException("Invalid Minecraft texture URL");
 			}
@@ -814,9 +816,11 @@ public class ItemBuilder {
 	}
 
 	private static void applyBookPages(ItemStack item, List<Component> pages) {
-		ItemMeta meta = item.getItemMeta();
-		if (!(meta instanceof BookMeta book)) throw new IllegalArgumentException("Material " + item.getType() + " does not support BookMeta");
-		if (!(book.pages(pages) instanceof BookMeta result) || !item.setItemMeta(result)) throw new IllegalArgumentException("Cannot apply BookMeta to " + item.getType());
+		applyMeta(item, WritableBookMeta.class, meta -> {
+			if (!(meta instanceof BookMeta book)) throw new IllegalArgumentException("Material " + item.getType() + " does not support BookMeta");
+			meta.setPages(List.of());
+			if (!pages.isEmpty()) book.addPages(pages.toArray(Component[]::new));
+		});
 	}
 
 	private static Object copyPersistentValue(Object value) {

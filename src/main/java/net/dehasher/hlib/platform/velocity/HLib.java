@@ -20,7 +20,6 @@ import net.dehasher.hlib.Tools;
 import net.dehasher.hlib.Updater;
 import net.dehasher.hlib.controller.GeoIPController;
 import org.xbill.DNS.NioClient;
-
 import java.nio.file.Path;
 
 @SuppressWarnings("PatternValidation")
@@ -86,7 +85,7 @@ public class HLib {
 		try {
 			int nameBytes = e.dataAsDataStream().readUnsignedShort();
 			if (nameBytes > 3 * Informer.MESSAGE_SUBCHANNEL.length()) return;
-			if (Informer.MESSAGE_SUBCHANNEL.equals(e.dataAsDataStream().readUTF())) e.setResult(PluginMessageEvent.ForwardResult.handled());
+			if (e.dataAsDataStream().readUTF().equals(Informer.MESSAGE_SUBCHANNEL)) e.setResult(PluginMessageEvent.ForwardResult.handled());
 		} catch (IllegalStateException _) {}
 	}
 
