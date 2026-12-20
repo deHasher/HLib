@@ -30,7 +30,10 @@ public class YamlConstructor extends SafeConstructor {
 
 			if (raw.containsKey(ConfigurationSerialization.SERIALIZED_TYPE_KEY)) {
 				Map<String, Object> typed = new LinkedHashMap<>(raw.size());
-				for (Map.Entry<?, ?> entry : raw.entrySet()) typed.put(entry.getKey().toString(), entry.getValue());
+				raw.forEach((key, value) -> {
+					if (key == null) throw new YAMLException("Serialized key cannot be null");
+					typed.put(key.toString(), value);
+				});
 
 				try {
 					return ConfigurationSerialization.deserializeObject(typed);

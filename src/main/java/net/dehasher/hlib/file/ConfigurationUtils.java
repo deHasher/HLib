@@ -9,8 +9,8 @@ import java.lang.reflect.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -29,12 +29,19 @@ public class ConfigurationUtils {
 		try {
 			File out = provider.getConfigFile();
 			net.dehasher.hlib.file.util.Files.createParentDirs(out);
-			File tmpfile = new File(out.getParentFile(), "___tmpconfig");
-			Files.write(tmpfile.toPath(), outList, StandardCharsets.UTF_8, StandardOpenOption.CREATE);
+			Path target = out.toPath().toAbsolutePath();
+			Path directory = target.getParent();
+			if (directory == null) throw new IOException("Missing parent directory for " + target);
+			Path temporary = Files.createTempFile(directory, ".hlib-", ".tmp");
 			try {
-				Files.move(tmpfile.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			} catch (AtomicMoveNotSupportedException _) {
-				Files.move(tmpfile.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING);
+				Files.write(temporary, outList, StandardCharsets.UTF_8);
+				try {
+					Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+				} catch (AtomicMoveNotSupportedException exception) {
+					Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+				}
+			} finally {
+				Files.deleteIfExists(temporary);
 			}
 		} catch (IOException e) {
 			LOGGER.log(Level.SEVERE, "Cannot save file ", e);
@@ -106,13 +113,9 @@ public class ConfigurationUtils {
 					value = transformMemorySectionToMap(serializer.getValues(value, false), serializer);
 				} else if (clazz.isEnum() && value instanceof String) {
 					value = tryGetEnum(clazz, (String) value, false);
-				} else if (clazz.isArray() && value instanceof List list) {
-					Class<?> clazz1 = field.getType().getComponentType();
-					value = Array.newInstance(clazz1, list.size());
-					Object[] arr = (Object[]) value;
-					for (int i = 0; i < list.size(); i++) {
-						arr[i] = clazz.cast(list.get(i));
-					}
+				} else if (clazz.isArray() && value instanceof List<?> list) {
+					value = Array.newInstance(clazz.getComponentType(), list.size());
+					for (int i = 0; i < list.size(); i++) Array.set(value, i, list.get(i));
 				}
 
 				if (value == null) {
@@ -150,9 +153,7 @@ public class ConfigurationUtils {
 		try {
 			return Enum.valueOf((Class<Enum>) clazz, enumField);
 		} catch (Exception e) {
-			if (fail) {
-				throw e;
-			}
+			if (fail) throw e;
 			return tryGetEnum(clazz, enumField.toUpperCase(), true);
 		}
 	}

@@ -6,17 +6,17 @@ HLib - публичная библиотека-плагин с общим API д
 
 ## С чего начать
 
-| Задача | Страница |
-|---|---|
-| Установить HLib и подключить к проекту | [Быстрый старт](Getting-Started) |
-| Отправить сообщение, запустить задачу, создать предмет | [Основной API](Core-API) |
-| Открыть меню с кнопками и страницами | [Инвентарные меню](Menus) |
-| Создать типизированный YAML-файл | [Конфигурации](Configuration) |
-| Подключить MySQL, MariaDB или Redis | [Базы данных](Databases) |
-| Использовать LuckPerms, WorldGuard, TAB, CMI и другие плагины | [Интеграции](Integrations) |
-| Читать или отправлять пакеты PacketEvents | [Пакеты](Packets) |
-| Найти назначение конкретного класса | [Каталог API](API-Reference) |
-| Собрать проект или решить ошибку запуска | [Сборка и решение проблем](Building-and-Troubleshooting) |
+| Задача                                                        | Страница                                                 |
+|---------------------------------------------------------------|----------------------------------------------------------|
+| Установить HLib и подключить к проекту                        | [Быстрый старт](Getting-Started)                         |
+| Отправить сообщение, запустить задачу, создать предмет        | [Основной API](Core-API)                                 |
+| Открыть меню с кнопками и страницами                          | [Инвентарные меню](Menus)                                |
+| Создать типизированный YAML-файл                              | [Конфигурации](Configuration)                            |
+| Подключить MySQL, MariaDB или Redis                           | [Базы данных](Databases)                                 |
+| Использовать LuckPerms, WorldGuard, TAB, CMI и другие плагины | [Интеграции](Integrations)                               |
+| Читать или отправлять пакеты PacketEvents                     | [Пакеты](Packets)                                        |
+| Найти назначение конкретного класса                           | [Каталог API](API-Reference)                             |
+| Собрать проект или решить ошибку запуска                      | [Сборка и решение проблем](Building-and-Troubleshooting) |
 
 ## Что даёт HLib
 
@@ -33,13 +33,13 @@ HLib - публичная библиотека-плагин с общим API д
 
 ## Поддерживаемая основа
 
-| Компонент | Фактическая конфигурация версии {{lib_version_plugin}} |
-|---|---|
-| Java | собственные классы: bytecode {{java_version_target}}; сборка: JDK {{java_version_build}} |
-| Checkstyle при полном `build` | JDK {{java_version_checkstyle}} |
-| Paper compile classpath | API `{{dependency_version_bukkit}}` |
-| Paper | `paper-plugin.yml` объявляет API {{api_version_paper}} |
-| Velocity | annotation processor `{{dependency_version_velocity}}`; compile API из `libs/Velocity.jar` |
+| Компонент                     | Фактическая конфигурация версии {{lib_version_plugin}}                                     |
+|-------------------------------|--------------------------------------------------------------------------------------------|
+| Java                          | собственные классы: bytecode {{java_version_target}}; сборка: JDK {{java_version_build}}   |
+| Checkstyle при полном `build` | JDK {{java_version_checkstyle}}                                                            |
+| Paper compile classpath       | API `{{dependency_version_bukkit}}`                                                        |
+| Paper                         | `paper-plugin.yml` объявляет API {{api_version_paper}}                                     |
+| Velocity                      | annotation processor `{{dependency_version_velocity}}`; compile API из `libs/Velocity.jar` |
 
 Один `HLib.jar` содержит `paper-plugin.yml` и metadata Velocity. Paper descriptor требует API {{api_version_paper}}; пакетные функции используют отдельный PacketEvents {{dependency_version_packetevents}}. Старые Bukkit/Paper не поддерживаются. Java для запуска выбирайте по требованиям сервера и его плагинов.
 

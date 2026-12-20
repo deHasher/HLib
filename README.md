@@ -148,7 +148,9 @@ public final class JoinListener implements Listener {
 ./gradlew clean build
 ```
 
-Готовый файл появится в `result/HLib.jar`. Полный `build` включает компиляцию, Checkstyle, SpotBugs и создание shadow JAR; тестовых исходников в репозитории нет. CI релиза запускает `clean shadowJar`, поэтому успешный релиз не означает прохождение всех проверок `build`.
+Готовый файл появится в `result/HLib.jar`. Полный `build` включает компиляцию, тесты, Checkstyle, SpotBugs и упаковку. Перед публикацией релиза CI выполняет `clean test shadowJar`.
+
+Для запуска [тестов](src/test/java/net/dehasher/hlib) без упаковки выполните `.\gradlew.bat test` на Windows или `./gradlew test` на Linux и macOS. Отчёт открывается в `build/reports/tests/test/index.html`. Тесты работают без игрового сервера и подключения к БД. [Порядок проверки изменений](CONTRIBUTING.md#проверка-кода)
 
 ## Обновление документации
 

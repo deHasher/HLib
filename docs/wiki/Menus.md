@@ -15,18 +15,29 @@
 ### Файл `ExampleMenus.java`
 
 ```java
-public static boolean openHelp(Plugin owner, Player player) {
-	Menu menu = Menu.create(owner, player, 3, "<dark_gray>Справка");
-	menu.item(4, ItemBuilder.create(Material.BOOK).setName("<yellow>Справочник"));
-	menu.button(11, ItemBuilder.create(Material.PAPER).setName("<green>Правила"),
-			click -> Informer.send(click.player(), "Уважайте других игроков."));
-	menu.button(List.of(15, 26), ItemBuilder.create(Material.BARRIER).setName("<red>Закрыть"),
-			click -> click.menu().close(), ClickType.LEFT, ClickType.RIGHT);
-	return menu.open();
+import net.dehasher.hlib.Informer;
+import net.dehasher.hlib.ItemBuilder;
+import net.dehasher.hlib.Menu;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.plugin.Plugin;
+import java.util.List;
+
+public final class ExampleMenus {
+	public static boolean openHelp(Plugin owner, Player player) {
+		Menu menu = Menu.create(owner, player, 3, "<dark_gray>Справка");
+		menu.item(4, ItemBuilder.create(Material.BOOK).setName("<yellow>Справочник"));
+		menu.button(11, ItemBuilder.create(Material.PAPER).setName("<green>Правила"),
+				click -> Informer.send(click.player(), "Уважайте других игроков."));
+		menu.button(List.of(15, 26), ItemBuilder.create(Material.BARRIER).setName("<red>Закрыть"),
+				click -> click.menu().close(), ClickType.LEFT, ClickType.RIGHT);
+		return menu.open();
+	}
 }
 ```
 
-Из команды вызовите `openHelp(owner, player)` для игрока, который её ввёл. Один метод задаёт одинаковые слоты и действия для всех. Каждый вызов создаёт отдельное окно, а `click.player()` указывает на игрока, который нажал кнопку. Закрытие окна или перелистывание страницы одним игроком не меняет окна остальных. Чтобы открыть справку всем, кто сейчас онлайн, вызовите `owner.getServer().getOnlinePlayers().forEach(player -> openHelp(owner, player))` в основном потоке.
+Из команды вызовите `ExampleMenus.openHelp(owner, player)` для игрока, который её ввёл. Один метод задаёт одинаковые слоты и действия для всех. Каждый вызов создаёт отдельное окно, а `click.player()` указывает на игрока, который нажал кнопку. Закрытие окна или перелистывание страницы одним игроком не меняет окна остальных. Чтобы открыть справку всем, кто сейчас онлайн, вызовите `owner.getServer().getOnlinePlayers().forEach(player -> ExampleMenus.openHelp(owner, player))` в основном потоке.
 
 ## Кнопки
 
@@ -38,19 +49,30 @@ public static boolean openHelp(Plugin owner, Player player) {
 
 Задайте список данных и слоты в порядке заполнения. В этом примере шестой предмет появляется на второй странице. Обработчик замыкает сам выбранный предмет. Кнопки навигации и индикатор занимают отдельные слоты.
 
-### Файл `ExampleMenus.java`
+### Файл `CatalogMenu.java`
 
 ```java
-public static boolean openCatalog(Plugin owner, Player player, List<ItemStack> items) {
-	Menu menu = Menu.create(owner, player, 3, "<dark_gray>Каталог");
-	menu.pagination(items, List.of(10, 11, 12, 13, 14), (slot, item) ->
-			menu.button(slot, item, click -> Informer.send(click.player(), item.getType().name())))
-		.previous(18, ItemBuilder.create(Material.ARROW).setName("<yellow>Назад"))
-		.next(26, ItemBuilder.create(Material.ARROW).setName("<yellow>Вперёд"))
-		.onPage(page -> menu.item(22, ItemBuilder.create(Material.PAPER)
-				.setName("<white>Страница " + (page.getIndex() + 1) + "/" + page.getPageCount())))
-		.show(0);
-	return menu.open();
+import net.dehasher.hlib.Informer;
+import net.dehasher.hlib.ItemBuilder;
+import net.dehasher.hlib.Menu;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import java.util.List;
+
+public final class CatalogMenu {
+	public static boolean openCatalog(Plugin owner, Player player, List<ItemStack> items) {
+		Menu menu = Menu.create(owner, player, 3, "<dark_gray>Каталог");
+		menu.pagination(items, List.of(10, 11, 12, 13, 14), (slot, item) ->
+				menu.button(slot, item, click -> Informer.send(click.player(), item.getType().name())))
+			.previous(18, ItemBuilder.create(Material.ARROW).setName("<yellow>Назад"))
+			.next(26, ItemBuilder.create(Material.ARROW).setName("<yellow>Вперёд"))
+			.onPage(page -> menu.item(22, ItemBuilder.create(Material.PAPER)
+					.setName("<white>Страница " + (page.getIndex() + 1) + "/" + page.getPageCount())))
+			.show(0);
+		return menu.open();
+	}
 }
 ```
 

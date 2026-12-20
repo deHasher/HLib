@@ -37,11 +37,7 @@ dependencies {
 
 ### Файл `build.gradle`
 
-```groovy
-dependencies {
-	compileOnly files("libs/HLib.jar")
-}
-```
+В блок `dependencies` добавьте строку `compileOnly files("libs/HLib.jar")`.
 
 HLib не имеет официальных Maven-координат. `compileOnly` здесь принципиален: библиотека уже будет загружена платформой как отдельный плагин.
 
@@ -97,7 +93,6 @@ public final class ExamplePlugin extends JavaPlugin {
 ```java
 package com.example.plugin;
 
-import net.dehasher.hlib.Color;
 import net.dehasher.hlib.Informer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -135,13 +130,7 @@ public final class VelocityMessages {
 
 Если код импортирует `PacketEventsHook`, `LuckPermsHook`, `NexoHook` или другой hook, API соответствующего плагина тоже должно быть в `compileOnly` вашего проекта, а сам плагин - установлен на сервере.
 
-Перед вызовом hook проверяйте его после загрузки всех плагинов:
-
-```java
-if (net.dehasher.hlib.data.Plugin.WORLD_GUARD.isEnabled()) {
-	boolean canBuild = net.dehasher.hlib.hook.WorldGuardHook.canBuild(player, location);
-}
-```
+Дождитесь загрузки плагинов. Например, перед вызовом `WorldGuardHook.canBuild(player, location)` проверьте, что WorldGuard включён. [Пример проверки на Paper](Integrations#безопасный-шаблон) показывает, как предупредить игрока о запрете строительства.
 
 PlaceholderAPI необязателен: без него `PlaceholderAPIHook` оставляет текст без изменений. Наличие стороннего плагина не означает, что все его версии совместимы с текущим hook.
 

@@ -53,20 +53,23 @@ public class YamlConfiguration extends FileConfiguration {
 
 		String header = parseHeader(contents);
 		if (!header.isEmpty()) options().header(header);
-		if (input != null) convertMapsToSections(input, this);
+		try {
+			if (input != null) convertMapsToSections(input, this);
+		} catch (IllegalArgumentException e) {
+			throw new InvalidConfigurationException(e);
+		}
 	}
 
 	protected void convertMapsToSections(@NotNull Map<?, ?> input, @NotNull ConfigurationSection section) {
-		for (Map.Entry<?, ?> entry : input.entrySet()) {
-			String key = entry.getKey().toString();
-			Object value = entry.getValue();
-
-			if (value instanceof Map) {
-				convertMapsToSections((Map<?, ?>) value, section.createSection(key));
+		input.forEach((name, value) -> {
+			Validate.notNull(name, "Configuration key cannot be null");
+			String key = name.toString();
+			if (value instanceof Map<?, ?> nested) {
+				convertMapsToSections(nested, section.createSection(key));
 			} else {
 				section.set(key, value);
 			}
-		}
+		});
 	}
 
 	@NotNull

@@ -127,9 +127,9 @@ Paper compile dependency: `{{dependency_version_bukkit}}`. Единственн�
 В `build.gradle.kts` отдельно заданы параметры JVM для всех задач анализаторов:
 
 | Анализатор | Начальный heap | Максимальный heap |
-|---|---|---|
-| SpotBugs | `128m` | `2g` |
-| Checkstyle | `64m` | `512m` |
+|------------|----------------|-------------------|
+| SpotBugs   | `128m`         | `2g`              |
+| Checkstyle | `64m`          | `512m`            |
 
 Явные лимиты предотвращают выбор слишком большого heap анализатором по объёму оперативной памяти компьютера. Компиляция, упаковка и проверки остаются включёнными. Память native-кода, metaspace и других процессов в эти пределы не входит.
 
@@ -218,13 +218,15 @@ Paper, Velocity, PacketEvents и API hook-плагинов являются `com
 ```text
 generateTokenizedJava + velocityCompileJar → compileJava
 processResources → classes → jar / shadowJar
-checkstyleMain + spotbugsMain + test → check
+checkstyleMain + checkstyleTest + spotbugsMain + spotbugsTest + test → check
 assemble + check + shadowJar → build
 ```
 
-Тестовых исходников в `src/test` нет, поэтому стандартная задача `test` не выполняет тесты. Полный `build` включает Checkstyle и SpotBugs. Успех этих проверок не подтверждает совместимость каждой интеграции с реальным сервером.
+Для запуска всех тестов без упаковки выполните `.\gradlew.bat test` на Windows или `./gradlew test` на Linux и macOS. Для одной группы добавьте фильтр, например `--tests "*MySQLTest"`. После загрузки зависимостей доступен параметр `--offline`. Отчёт JUnit находится в `build/reports/tests/test/index.html`. Задача `check` дополнительно проверяет рабочие и тестовые исходники через Checkstyle и SpotBugs. Отчёты SpotBugs находятся в `build/reports/spotbugs/main/spotbugs.html` и `build/reports/spotbugs/test/spotbugs.html`.
 
-Workflow `build` запускает `clean shadowJar` на Temurin {{java_version_build}}, создаёт или обновляет release и принудительно перемещает тег `v<version>` на текущий commit. Один и тот же version tag не следует считать неизменяемым артефактом. Этот workflow не запускает `checkstyleMain`, `spotbugsMain` и тесты.
+Тесты в `src/test/java` используют JUnit Jupiter {{dependency_version_junit}} и Mockito {{dependency_version_mockito}}. Gradle подключает агент Mockito только к тестовой JVM. YAML загружается из временных файлов. Проверки сообщений используют Adventure и читают фактические байты пакета. Для проверки команд, версий, инвентарей и таймеров тесты подменяют объекты платформы. Параметры JDBC проверяются парсерами обоих драйверов, порядок операций и отказы транзакций - с подменами HikariCP и JDBC. Реальные серверы Minecraft и БД проверяйте отдельно.
+
+Workflow `build` запускает `clean test shadowJar` на Temurin {{java_version_build}}. При падении тестов публикация останавливается. После успешной сборки workflow перемещает тег `v<version>` на текущий commit и создаёт или обновляет релиз. Checkstyle и SpotBugs запускайте отдельно через `check`.
 
 ## Сетевое поведение при загрузке
 
@@ -240,20 +242,20 @@ Workflow `build` запускает `clean shadowJar` на Temurin {{java_versio
 
 ## Частые проблемы
 
-| Симптом | Причина | Решение |
-|---|---|---|
-| `UnknownDependencyException: HLib` | HLib не установлен или имя зависимости неверно | Положите `HLib.jar` в корень `plugins/`, объявите `HLib` в descriptor и полностью перезапустите сервер |
-| Класс HLib компилируется, но недоступен на Paper | Paper plugin classpath изолирован | Добавьте `dependencies.server.HLib` с `join-classpath: true` |
-| Плейсхолдеры PAPI остались в тексте | PlaceholderAPI отсутствует или ещё не загружен | Установите его для нужных подстановок; без PAPI hook возвращает исходный текст |
-| `NoClassDefFoundError` из hook-класса | API optional-плагина отсутствует | Установите плагин, добавьте его API как `compileOnly` и проверяйте `Plugin.X.isEnabled()` после загрузки |
-| `NoSuchMethodError` у Adventure | Байткод скомпилирован против другой JVM-сигнатуры API; её могла скрыто предоставить встроенная Adventure полного JAR прокси | Сверьте фактический compile classpath с Adventure целевого сервера, исключите встроенный Kyori из вспомогательного Velocity JAR и пересоберите затронутый плагин; простой перезапуск или замена build script прежний байткод не исправляют |
-| Готовый компонент доходит через Velocity, а строковый шаблон пропадает | Backend принял пакет без обработчика `hlib:main` / `message` | Проверьте регистрацию обработчика на сервере игрока и согласованность версий протокола. Готовый `Component` доставляется через Adventure на прокси. |
-| Сервер останавливается при старте HLib | Сервис обновлений недоступен на non-Windows | Проверьте DNS, HTTPS, proxy/firewall и `{{url_site_api}}/plugins` |
-| После перехода на локальные каталоги или переноса контрактов возник `NoSuchMethodError`/`NoClassDefFoundError` | Потребитель собран против старого общего enum или прежнего пакета интерфейса | Импортируйте `PermissionNode`, `CooldownKey`, `MySQLTable` из `net.dehasher.hlib.api`, передавайте узел в конструктор команды и пересоберите потребитель |
-| Команда создана, но не появилась | Constructor хранит объект, но не регистрирует его | Зарегистрируйте команду в `CommandMap`/`CommandManager` самостоятельно |
-| SQL тормозит сервер | Query API синхронный | Выполняйте запрос через async scheduler и возвращайте Bukkit-операции в sync thread |
-| Packet getter/setter падает после обновления | Изменилась структура Minecraft/PacketEvents | Сверьте PacketType, PacketEvents и его native wrapper, затем протестируйте на целевой версии |
-| Первый YAML save падает | Provider ещё не инициализирован | Сначала вызовите `load()`; создавайте файл через `save()` только если он отсутствует, не затирайте существующий файл с ошибками |
+| Симптом                                                                                                        | Причина                                                                                                                     | Решение                                                                                                                                                                                                                                    |
+|----------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `UnknownDependencyException: HLib`                                                                             | HLib не установлен или имя зависимости неверно                                                                              | Положите `HLib.jar` в корень `plugins/`, объявите `HLib` в descriptor и полностью перезапустите сервер                                                                                                                                     |
+| Класс HLib компилируется, но недоступен на Paper                                                               | Paper plugin classpath изолирован                                                                                           | Добавьте `dependencies.server.HLib` с `join-classpath: true`                                                                                                                                                                               |
+| Плейсхолдеры PAPI остались в тексте                                                                            | PlaceholderAPI отсутствует или ещё не загружен                                                                              | Установите его для нужных подстановок; без PAPI hook возвращает исходный текст                                                                                                                                                             |
+| `NoClassDefFoundError` из hook-класса                                                                          | API optional-плагина отсутствует                                                                                            | Установите плагин, добавьте его API как `compileOnly` и проверяйте `Plugin.X.isEnabled()` после загрузки                                                                                                                                   |
+| `NoSuchMethodError` у Adventure                                                                                | Байткод скомпилирован против другой JVM-сигнатуры API; её могла скрыто предоставить встроенная Adventure полного JAR прокси | Сверьте фактический compile classpath с Adventure целевого сервера, исключите встроенный Kyori из вспомогательного Velocity JAR и пересоберите затронутый плагин; простой перезапуск или замена build script прежний байткод не исправляют |
+| Готовый компонент доходит через Velocity, а строковый шаблон пропадает                                         | Backend принял пакет без обработчика `hlib:main` / `message`                                                                | Проверьте регистрацию обработчика на сервере игрока и согласованность версий протокола. Готовый `Component` доставляется через Adventure на прокси.                                                                                        |
+| Сервер останавливается при старте HLib                                                                         | Сервис обновлений недоступен на non-Windows                                                                                 | Проверьте DNS, HTTPS, proxy/firewall и `{{url_site_api}}/plugins`                                                                                                                                                                          |
+| После перехода на локальные каталоги или переноса контрактов возник `NoSuchMethodError`/`NoClassDefFoundError` | Потребитель собран против старого общего enum или прежнего пакета интерфейса                                                | Импортируйте `PermissionNode`, `CooldownKey`, `MySQLTable` из `net.dehasher.hlib.api`, передавайте узел в конструктор команды и пересоберите потребитель                                                                                   |
+| Команда создана, но не появилась                                                                               | Constructor хранит объект, но не регистрирует его                                                                           | Зарегистрируйте команду в `CommandMap`/`CommandManager` самостоятельно                                                                                                                                                                     |
+| SQL тормозит сервер                                                                                            | Query API синхронный                                                                                                        | Выполняйте запрос через async scheduler и возвращайте Bukkit-операции в sync thread                                                                                                                                                        |
+| Packet getter/setter падает после обновления                                                                   | Изменилась структура Minecraft/PacketEvents                                                                                 | Сверьте PacketType, PacketEvents и его native wrapper, затем протестируйте на целевой версии                                                                                                                                               |
+| `load()` вернул `false` при наличии YAML                                                                       | Ошибка чтения файла или его структуры                                                                                       | Проверьте права доступа, синтаксис и ключи в YAML до вызова `save()`. [Пример загрузки](Configuration#объектная-конфигурация)                                                                                                              |
 
 ## Ограничения, которые важно учитывать
 
@@ -262,8 +264,7 @@ Workflow `build` запускает `clean shadowJar` на Temurin {{java_versio
 - `Tools.isPerm` учитывает `Info.admins`: проверьте список `admins` в `info.yml`, так как он даёт обход части проверок прав.
 - Ошибка Redis-подписки в `Performance.init()` вызывает остановку платформы; сбор статистики включайте осознанно.
 - HLib содержит много глобального static state. Избегайте повторной инициализации и очищайте созданные вами задачи/подписки.
-- `Requestor` корректно планирует срок практически только с `TimeUnit.SECONDS`.
-- Config-массивы загружаются некорректно; используйте `List`.
+- Таймер `Requestor` работает с точностью до тика. Правила завершения описаны в [основном API](Core-API#cooldown).
 - HTTP helpers, часть hook-методов и все DB query синхронны.
 - `Plugin.isEnabled()` кэширует первый результат, поэтому ранняя проверка может навсегда сохранить `false`.
 - Нативные wrappers PacketEvents зависят от версии протокола; HLib не содержит собственных packet wrappers.
@@ -272,12 +273,16 @@ Workflow `build` запускает `clean shadowJar` на Temurin {{java_versio
 
 Корневой README редактируется вручную. Страницы Wiki собираются из шаблонов `docs/wiki/`. При сборке `scripts/render-docs.py` подставляет в них свойства из `gradle.properties`. [Исходники Wiki](https://github.com/deHasher/HLib/tree/master/docs/wiki) · [Свойства проекта](https://github.com/deHasher/HLib/blob/master/gradle.properties)
 
+Если IDEA сообщает `Table is not correctly formatted`, проверьте число ячеек в каждой строке и запустите `python scripts/render-docs.py --format-tables`. Команда выровняет таблицы в шаблонах. При сборке генератор заново рассчитывает ширину столбцов после подстановки версий.
+
+Если IDEA сообщает `'class' or 'interface' expected` в Markdown, проверьте границы блока `java`. В каждом блоке объявите тип, а вызовы и условия поместите внутрь метода. Одиночные вызовы можно записать прямо в тексте, например `settings.load()`.
+
 ```bash
 python scripts/render-docs.py --check
 python scripts/render-docs.py
 ```
 
-Первая команда проверяет шаблоны, включая имена свойств, без записи файлов. Вторая сохраняет результат в `build/wiki/`. Для запуска достаточно стандартной библиотеки Python.
+Первая команда проверяет имена свойств, таблицы, закрытие блоков кода и наличие объявления типа в каждом блоке `java` без записи файлов. Вторая сохраняет результат в `build/wiki/`. Обеим достаточно стандартной библиотеки Python. Java-примеры компилируйте отдельно с зависимостями платформы.
 
 Workflow `docs` проверяет шаблоны в pull request. Публикация после изменений в `master` или ручного запуска из этой ветки записывает изменённые страницы в отдельный репозиторий Wiki. Правки управляемых страниц вносите в `docs/wiki/`, чтобы они сохранялись при следующей публикации. [Инструкция для участников](https://github.com/deHasher/HLib/blob/master/CONTRIBUTING.md)
 

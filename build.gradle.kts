@@ -53,9 +53,34 @@ configurations.configureEach {
 	exclude(group = "org.spigotmc", module = "spigot-api")
 }
 
+val platformApi = configurations.dependencyScope("platformApi")
+val lombok = configurations.dependencyScope("lombok")
+val mockitoAgent = configurations.create("mockitoAgent") {
+	isCanBeConsumed = false
+	isTransitive = false
+}
+
+configurations {
+	compileOnly { extendsFrom(platformApi.get(), lombok.get()) }
+	annotationProcessor { extendsFrom(lombok.get()) }
+	testCompileOnly { extendsFrom(lombok.get()) }
+	testImplementation { extendsFrom(platformApi.get(), mockitoAgent) }
+}
+
 dependencies {
-	compileOnly(platform("net.kyori:adventure-bom:${providers.gradleProperty("dependency_version_adventure").get()}"))
-    compileOnly("io.papermc.paper:paper-api:${providers.gradleProperty("dependency_version_bukkit").get()}")
+	platformApi(platform("net.kyori:adventure-bom:${providers.gradleProperty("dependency_version_adventure").get()}"))
+	platformApi("io.papermc.paper:paper-api:${providers.gradleProperty("dependency_version_bukkit").get()}")
+	lombok("org.projectlombok:lombok:${providers.gradleProperty("dependency_version_lombok").get()}")
+	mockitoAgent("org.mockito:mockito-core:${providers.gradleProperty("dependency_version_mockito").get()}")
+	testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("dependency_version_junit").get()}"))
+	testImplementation("org.junit.jupiter:junit-jupiter-api")
+	testImplementation("org.junit.jupiter:junit-jupiter-params")
+	testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+	testImplementation("com.velocitypowered:velocity-api:${providers.gradleProperty("dependency_version_velocity").get()}") {
+		isTransitive = false
+	}
+
 	compileOnly("net.kyori:adventure-text-minimessage")
     compileOnly("me.clip:placeholderapi:${providers.gradleProperty("dependency_version_placeholderapi").get()}")
 	compileOnly("su.plo.voice.api:server:${providers.gradleProperty("dependency_version_plasmovoice").get()}")
@@ -67,7 +92,6 @@ dependencies {
 	compileOnly("com.sk89q.worldedit:worldedit-bukkit:${providers.gradleProperty("dependency_version_worldedit").get()}")
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:${providers.gradleProperty("dependency_version_worldguard").get()}")
     compileOnly("org.slf4j:slf4j-nop:${providers.gradleProperty("dependency_version_slf4j").get()}")
-    compileOnly("org.projectlombok:lombok:${providers.gradleProperty("dependency_version_lombok").get()}")
 
     // Плагины, которые легче импортировать вручную, чем пытаться подгрузить их репозиторий.
 	compileOnly(files(tasks.named("velocityCompileJar")))
@@ -86,7 +110,6 @@ dependencies {
 
     // Аннотации.
     annotationProcessor("com.velocitypowered:velocity-api:${providers.gradleProperty("dependency_version_velocity").get()}")
-    annotationProcessor("org.projectlombok:lombok:${providers.gradleProperty("dependency_version_lombok").get()}")
 
     // Библиотеки, которые идут в .jar файл.
     implementation("org.apache.commons:commons-pool2:${providers.gradleProperty("dependency_version_apache_commons").get()}")
@@ -147,6 +170,13 @@ pluginManager.withPlugin("java") {
 	tasks.named<SpotBugsTask>("spotbugsMain") {
 		auxClassPaths.from(spotbugsAuxiliary)
 	}
+	tasks.named<SpotBugsTask>("spotbugsTest") {
+		reports.create("html") {
+			required.set(true)
+			outputLocation.set(layout.buildDirectory.file("reports/spotbugs/test/spotbugs.html"))
+			setStylesheet("fancy-hist.xsl")
+		}
+	}
 }
 
 
@@ -201,6 +231,12 @@ val copyShadowJarToHCorePlugins = tasks.register<Copy>("copyShadowJarToHCorePlug
 }
 
 tasks {
+	test {
+		useJUnitPlatform()
+		jvmArgs("-Xshare:off")
+		jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-javaagent:${mockitoAgent.singleFile}") })
+	}
+
     shadowJar {
         isZip64 = true
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE

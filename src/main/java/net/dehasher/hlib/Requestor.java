@@ -28,20 +28,21 @@ public class Requestor {
 	// sender   - Тот, кто пригласил.
 	// target   - Тот, кого пригласили.
 	// runnable - Код, который будет выполнен, если запрос будет проигнорирован.
-	private Requestor(String sender, String target, CooldownKey type, long time, TimeUnit timeUnit, Runnable runnable) {
+	private Requestor(String key, String sender, String target, CooldownKey type, long time, TimeUnit timeUnit, Runnable runnable) {
 		this.sender   = sender;
 		this.target   = target;
 		this.time     = time;
 		this.timeUnit = timeUnit;
 		this.type     = type;
 		this.runnable = runnable;
-		this.key      = Cooldowner.key(sender, target, type.name());
+		this.key      = key;
 		Cooldowner.start(key, type, time, timeUnit);
-		getRequests().put(key, this);
+		long tickNanos = TimeUnit.MILLISECONDS.toNanos(50);
+		long duration = timeUnit.toNanos(time);
+		long ticks = duration / tickNanos + (duration % tickNanos > 0 ? 1 : 0);
 		this.task = Scheduler.doAsyncLaterWithId(() -> {
-			if (getRequests().get(key) != null) runnable.run();
-			getRequests().remove(key);
-		}, timeUnit.convert(time, TimeUnit.SECONDS) * 20L);
+			if (getRequests().remove(key, this)) runnable.run();
+		}, ticks);
 	}
 
 	private static String getKey(String sender, String target, CooldownKey type) {
@@ -49,13 +50,13 @@ public class Requestor {
 	}
 
 	public void accept() {
-		getRequests().remove(key);
-		Scheduler.stop(task);
+		if (getRequests().remove(getKey(), this)) Scheduler.stop(getTask());
 	}
 
 	public void cancel() {
-		accept();
-		Scheduler.doAsync(runnable);
+		if (!getRequests().remove(getKey(), this)) return;
+		Scheduler.stop(getTask());
+		Scheduler.doAsync(getRunnable());
 	}
 
 	public static Requestor createRequest(Player sender, Player target, CooldownKey type, long time, TimeUnit timeUnit, Runnable runnable) {
@@ -63,11 +64,7 @@ public class Requestor {
 	}
 
 	public static Requestor createRequest(String sender, String target, CooldownKey type, long time, TimeUnit timeUnit, Runnable runnable) {
-		Requestor request = getRequest(sender, target, type);
-		if (request != null) return request;
-		String key = getKey(sender, target, type);
-		getRequests().put(key, new Requestor(sender, target, type, time, timeUnit, runnable));
-		return getRequests().get(key);
+		return getRequests().computeIfAbsent(getKey(sender, target, type), key -> new Requestor(key, sender, target, type, time, timeUnit, runnable));
 	}
 
 	public static Requestor getRequest(Player sender, Player target, CooldownKey type) throws NullPointerException {

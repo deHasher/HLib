@@ -4,14 +4,22 @@ Hook-классы HLib - тонкие адаптеры над API сторонн
 
 ## Безопасный шаблон
 
-Проверяйте плагин после завершения загрузки optional dependencies:
+Проверяйте доступность необязательного плагина после загрузки зависимостей. В этом примере игрок получает предупреждение, если WorldGuard запрещает строительство в указанной точке.
 
 ```java
-if (Plugin.WORLD_GUARD.isEnabled()) {
-	boolean allowed = WorldGuardHook.canBuild(player, location);
+import net.dehasher.hlib.Informer;
+import net.dehasher.hlib.data.Plugin;
+import net.dehasher.hlib.hook.WorldGuardHook;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 
-	if (!allowed) {
-		Informer.send(player, Color.component("<red>Здесь нельзя строить"));
+public final class BuildWarnings {
+	public static void warnIfDenied(Player player, Location location) {
+		if (!Bukkit.getPluginManager().isPluginEnabled(Plugin.WORLD_GUARD.getName())) return;
+		if (!WorldGuardHook.canBuild(player, location)) {
+			Informer.send(player, "<red>Здесь нельзя строить");
+		}
 	}
 }
 ```
@@ -24,51 +32,46 @@ HLib сохраняет PacketEvents необязательным в своём 
 
 ## Каталог hook-классов
 
-| Hook | Требуемый плагин/API | Основные возможности | Важное ограничение |
-|---|---|---|---|
-| `BotSentryHook` | BotSentry | async добавление IP в whitelist | IP не валидируется, completion не возвращается |
-| `ChunkyBorderHook` | ChunkyBorder | border center и size | синхронно читает `borders.json`; rectangular border не поддержан |
-| `CMIHook` | CMI и CMILib | user, vanish, god, speed, jail, metadata | большинство изменений не переключает поток автоматически |
-| `EmoteCraftHook` | Emotecraft; транспорт определяется установленной версией стороннего плагина | play/stop emote, client detection | `reload` ожидает отсутствующие ресурсы и может удалить старые JSON |
-| `LibsDisguisesHook` | LibsDisguises | состояние и снятие disguise | сначала проверяйте `isDisguised` |
-| `LuckPermsHook` | LuckPerms | permissions, expiry, prefix/suffix, groups | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes |
-| `NexoHook` | Nexo | custom item, model, permission и item config | config перечитывается с диска; Paper manifest HLib не объявляет Nexo |
-| `PlaceholderAPIHook` | PlaceholderAPI, опционально | замена placeholders в строке или списке | без плагина возвращает вход без изменений |
-| `PlasmoVoiceHook` | Plasmo Voice, опционально | проверка голосового соединения, permission-константа | принимает уже инициализированный серверный API; не проверяет громкость и mute |
-| `PacketEventsHook` | PacketEvents | listeners с владельцем, fake armor stand, нативные пакеты | low-level и version-sensitive; см. [Пакеты](Packets) |
-| `SparkHook` | PacketEvents | `{{dependency_version_packetevents}}` |
-| spark | CPU, TPS и MSPT | TPS/MSPT только Bukkit; `-1` означает недоступность |
-| `TABHook` | TAB; для reset также LuckPerms | tab/tag prefix и suffix | изменения планируются sync; `null` reset требует LuckPerms |
-| `UltimateTimberHook` | UltimateTimber | проверка falling block animation | только Bukkit entity state |
-| `VaultHook` | Vault и economy provider | доступ к `Economy` | provider захватывается один раз при загрузке класса |
-| `WorldEditHook` | WorldEdit/FAWE | selection и vertical expand | `expandVert` подавляет ошибки |
-| `WorldGuardHook` | WorldGuard | regions, flags, build, owner/member, bypass | часть методов не проверяет отсутствующий RegionManager |
+| Hook                 | Требуемый плагин/API                                                        | Основные возможности                                      | Важное ограничение                                                                   |
+|----------------------|-----------------------------------------------------------------------------|-----------------------------------------------------------|--------------------------------------------------------------------------------------|
+| `BotSentryHook`      | BotSentry                                                                   | async добавление IP в whitelist                           | IP не валидируется, completion не возвращается                                       |
+| `ChunkyBorderHook`   | ChunkyBorder                                                                | border center и size                                      | синхронно читает `borders.json`; rectangular border не поддержан                     |
+| `CMIHook`            | CMI и CMILib                                                                | user, vanish, god, speed, jail, metadata                  | большинство изменений не переключает поток автоматически                             |
+| `EmoteCraftHook`     | Emotecraft; транспорт определяется установленной версией стороннего плагина | play/stop emote, client detection                         | `reload` ожидает отсутствующие ресурсы и может удалить старые JSON                   |
+| `LibsDisguisesHook`  | LibsDisguises                                                               | состояние и снятие disguise                               | сначала проверяйте `isDisguised`                                                     |
+| `LuckPermsHook`      | LuckPerms                                                                   | permissions, expiry, prefix/suffix, groups                | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes             |
+| `NexoHook`           | Nexo                                                                        | custom item, model, permission и item config              | config перечитывается с диска; Paper manifest HLib не объявляет Nexo                 |
+| `PlaceholderAPIHook` | PlaceholderAPI, опционально                                                 | замена placeholders в строке или списке                   | без плагина возвращает вход без изменений                                            |
+| `PlasmoVoiceHook`    | Plasmo Voice, опционально                                                   | проверка голосового соединения, permission-константа      | принимает уже инициализированный серверный API; не проверяет громкость и mute        |
+| `PacketEventsHook`   | PacketEvents                                                                | listeners с владельцем, fake armor stand, нативные пакеты | low-level и version-sensitive; см. [Пакеты](Packets)                                 |
+| `SparkHook`          | spark                                                                       | CPU, TPS и MSPT                                           | TPS и MSPT доступны только на Bukkit. Значение `-1` означает, что метрика недоступна |
+| `TABHook`            | TAB; для reset также LuckPerms                                              | tab/tag prefix и suffix                                   | изменения планируются sync; `null` reset требует LuckPerms                           |
+| `UltimateTimberHook` | UltimateTimber                                                              | проверка falling block animation                          | только Bukkit entity state                                                           |
+| `VaultHook`          | Vault и economy provider                                                    | доступ к `Economy`                                        | provider захватывается один раз при загрузке класса                                  |
+| `WorldEditHook`      | WorldEdit/FAWE                                                              | selection и vertical expand                               | `expandVert` подавляет ошибки                                                        |
+| `WorldGuardHook`     | WorldGuard                                                                  | regions, flags, build, owner/member, bypass               | часть методов не проверяет отсутствующий RegionManager                               |
 
 ## Версии API в сборке
 
 Значения берутся из `gradle.properties`. Это версии compile-only API, а не гарантия совместимости со всеми версиями Minecraft или самого плагина.
 
-| API | Версия |
-|---|---|
+| API            | Версия                                  |
+|----------------|-----------------------------------------|
 | PlaceholderAPI | `{{dependency_version_placeholderapi}}` |
-| Plasmo Voice | `{{dependency_version_plasmovoice}}` |
-| Vault | `{{dependency_version_vault}}` |
-| LuckPerms | `{{dependency_version_luckperms}}` |
-| WorldEdit | `{{dependency_version_worldedit}}` |
-| WorldGuard | `{{dependency_version_worldguard}}` |
-| LibsDisguises | `{{dependency_version_libsdisguises}}` |
-| PacketEvents | `{{dependency_version_packetevents}}` |
-| spark | `{{dependency_version_spark}}` |
+| Plasmo Voice   | `{{dependency_version_plasmovoice}}`    |
+| Vault          | `{{dependency_version_vault}}`          |
+| LuckPerms      | `{{dependency_version_luckperms}}`      |
+| WorldEdit      | `{{dependency_version_worldedit}}`      |
+| WorldGuard     | `{{dependency_version_worldguard}}`     |
+| LibsDisguises  | `{{dependency_version_libsdisguises}}`  |
+| PacketEvents   | `{{dependency_version_packetevents}}`   |
+| spark          | `{{dependency_version_spark}}`          |
 
 Часть API подключена из локальных JAR в `libs`; у таких зависимостей нет отдельного параметра версии в `gradle.properties`.
 
 ## Plasmo Voice
 
-`PlasmoVoiceHook.hasVoiceChat(PlasmoVoiceServer voiceServer, Player player)` проверяет подключение Bukkit-игрока к голосовому серверу. Передайте уже инициализированный API, полученный вашим аддоном через штатную инъекцию Plasmo Voice. Hook не создаёт и не регистрирует аддон, не запускает сервер и не обращается к приватным полям стороннего плагина.
-
-```java
-boolean connected = PlasmoVoiceHook.hasVoiceChat(voiceServer, player);
-```
+Чтобы проверить подключение игрока к голосовому серверу, вызовите `PlasmoVoiceHook.hasVoiceChat(voiceServer, player)`. Передайте экземпляр `PlasmoVoiceServer`, полученный аддоном через штатную инъекцию Plasmo Voice, и Bukkit-игрока `Player`. Hook не создаёт и не регистрирует аддон, не запускает сервер и не обращается к приватным полям стороннего плагина.
 
 При null в любом аргументе, offline-игроке или отсутствии голосового игрока возвращается false. Иначе метод находит игрока по исходному UUID и возвращает `VoicePlayer.hasVoiceChat()` без кэширования. В API {{dependency_version_plasmovoice}} это наличие UDP-соединения: установленного мода без подключения недостаточно. Выключенный звук, громкость и mute микрофона метод не проверяет. Вызов синхронный и сам не переключает поток; из Bukkit-обработчиков вызывайте его в основном потоке.
 
@@ -88,9 +91,7 @@ HLib предоставляет `net.dehasher.hlib.client.TelegramClient` с к�
 
 ## PlaceholderAPI
 
-```java
-Informer.send(player, Color.componentFor(player, "<green>Игрок: <papi:player_name>"));
-```
+Чтобы показать игроку его имя, вызовите `Informer.send(player, Color.componentFor(player, "<green>Игрок: <papi:player_name>"))`.
 
 Шаблоны используют `<papi:идентификатор>`. Идентификатор может содержать точки, например `<papi:example.group_name>`. Неизвестный тег сохраняется в тексте. В одном разборе шаблона каждое имя запрашивается у расширения один раз. Расширение возвращает значение по стандартному внешнему контракту PlaceholderAPI. HLib разбирает отображаемое значение тем же способом, что и оформляемый игроком текст. Например, ответ `&x&f&f&f&6&0&0110 млн&f¤` показывает «110 млн» цветом `#fff600` и белый знак валюты. Также поддерживаются `&d`, `§d`, `&#RRGGBB`, `{#RRGGBB}`, градиенты `{#FFFFFF>}текст{#FF0000<}` и косметические теги MiniMessage. Текст без собственного цвета наследует цвет шаблона. Вложенное обращение к PAPI удаляется из значения. Теги клика и наведения в значении остаются буквальным текстом. Для строкового результата собственного расширения доступен `PlaceholderAPIHook.output(component)`. Если расширение показывает отсутствие значения красным дефисом, `PlaceholderAPIHook.none()` возвращает дефис со сбросом цвета для следующего фрагмента строки.
 
@@ -100,17 +101,23 @@ Informer.send(player, Color.componentFor(player, "<green>Игрок: <papi:playe
 
 ## LuckPerms
 
-Для неблокирующей проверки используйте async overload:
+Вызовите `grantIfAllowed` из основного потока Bukkit. LuckPerms асинхронно проверит право `example.feature`. Обработчик `grantFeature` выполнится в основном потоке, если у игрока есть право и он всё ещё в сети.
 
 ```java
-LuckPermsHook.hasPermissionAsync(player.getUniqueId(), "example.feature")
-	.thenAccept(allowed -> {
-		if (!allowed) {
-			return;
-		}
+import net.dehasher.hlib.Scheduler;
+import net.dehasher.hlib.hook.LuckPermsHook;
+import org.bukkit.entity.Player;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
-		Scheduler.Bukkit.doSync(() -> grantFeature(player));
-	});
+public final class FeatureAccess {
+	public static CompletableFuture<Void> grantIfAllowed(Player player, Consumer<Player> grantFeature) {
+		return LuckPermsHook.hasPermissionAsync(player.getUniqueId(), "example.feature")
+				.thenAcceptAsync(allowed -> {
+					if (allowed && player.isOnline()) grantFeature.accept(player);
+				}, Scheduler.Bukkit::doSync);
+	}
+}
 ```
 
 Типизированные overload `addPermission`, `addPermissionExpiry`, `removePermission`, `hasPermission` и `hasPermissionAsync` принимают `PermissionNode` из любого локального каталога. Hook использует его `getValue()`; `isAdminSkip()` относится к `Tools.isPerm` и не подменяет решение LuckPerms. Строковые overload проверок сохранены.
@@ -125,15 +132,7 @@ LuckPermsHook.hasPermissionAsync(player.getUniqueId(), "example.feature")
 
 ## WorldGuard
 
-```java
-if (!Plugin.WORLD_GUARD.isEnabled()) {
-	return;
-}
-
-if (WorldGuardHook.inRegion(location, "spawn")) {
-	Informer.send(player, Color.component("<yellow>Вы на спавне"));
-}
-```
+После [проверки доступности WorldGuard](#безопасный-шаблон) вызовите `WorldGuardHook.inRegion(location, "spawn")`. Если точка входит в регион `spawn`, можно отправить игроку сообщение через `Informer.send(player, "<yellow>Вы на спавне")`.
 
 `inGlobal(location)` означает отсутствие применимых локальных regions, а не наличие объекта `__global__`. Custom flags регистрируйте в правильной фазе загрузки WorldGuard и обрабатывайте `FlagConflictException`.
 

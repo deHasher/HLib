@@ -445,17 +445,21 @@ public class Tools {
 		provider.reloadFileFromDisk();
 		File file = provider.getConfigFile();
 
-		if (file.exists() && provider.get("version") == null) {
+		if (file.exists() && provider.isFileSuccessfullyLoaded() && provider.get("version") == null) {
 			try {
 				java.nio.file.Files.move(file.toPath(), (new File(file.getParentFile(), cfg.getFile() + ".old." + System.nanoTime())).toPath(), StandardCopyOption.REPLACE_EXISTING);
 			} catch (IOException e) {
 				e.printStackTrace();
+				return;
 			}
 			provider.reloadFileFromDisk();
 		}
 		if (!file.exists()) {
 			config.save();
-			config.load();
+			if (!config.load()) {
+				Informer.send("Failed to create and load " + cfg.getFile());
+				return;
+			}
 			cfg.reload(provider);
 			Informer.send("File " + cfg.getFile() + " successfully created and loaded. v" + cfg.getVersion());
 		} else if (provider.isFileSuccessfullyLoaded()) {

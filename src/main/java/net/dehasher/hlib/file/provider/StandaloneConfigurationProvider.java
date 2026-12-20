@@ -22,7 +22,8 @@ public class StandaloneConfigurationProvider implements ConfigurationProvider {
 
 	private File file;
 	private YamlConfiguration yamlConfiguration;
-	private ConfigurationSettingsSerializer serializer;
+	private final ConfigurationSettingsSerializer serializer = createSerializer();
+	private boolean loadAttempted;
 	private boolean fileLoadedWithoutErrors;
 
 	public StandaloneConfigurationProvider() {}
@@ -38,22 +39,23 @@ public class StandaloneConfigurationProvider implements ConfigurationProvider {
 
 	@Override
 	public void reloadFileFromDisk() {
-		this.yamlConfiguration = new YamlConfiguration();
+		YamlConfiguration loaded = newYamlConfiguration();
+		fileLoadedWithoutErrors = false;
 		try {
-			this.fileLoadedWithoutErrors = false;
-			this.yamlConfiguration.load(file);
-			this.fileLoadedWithoutErrors = true;
+			loaded.load(file);
+			fileLoadedWithoutErrors = true;
 		} catch (FileNotFoundException _) {
 		} catch (IOException | InvalidConfigurationException e) {
+			loaded = newYamlConfiguration();
 			ConfigurationUtils.LOGGER.log(Level.SEVERE, "Cannot load " + file, e);
 		}
-		yamlConfiguration.yamlOptions.setIndicatorIndent(2);
-		createSerializer();
+		yamlConfiguration = loaded;
+		loadAttempted = true;
 	}
 
 	@Override
 	public YamlConfiguration getYamlConfiguration() {
-		if (yamlConfiguration == null) reloadFileFromDisk();
+		if (!loadAttempted) reloadFileFromDisk();
 		return yamlConfiguration;
 	}
 
@@ -79,9 +81,14 @@ public class StandaloneConfigurationProvider implements ConfigurationProvider {
 		yamlConfiguration.set(path, value);
 	}
 
+	private static YamlConfiguration newYamlConfiguration() {
+		YamlConfiguration yaml = new YamlConfiguration();
+		yaml.yamlOptions.setIndicatorIndent(2);
+		return yaml;
+	}
 
-	private void createSerializer() {
-		this.serializer = new ConfigurationSettingsSerializer() {
+	private ConfigurationSettingsSerializer createSerializer() {
+		return new ConfigurationSettingsSerializer() {
 
 			@Override
 			public int getIndent() {
@@ -135,6 +142,7 @@ public class StandaloneConfigurationProvider implements ConfigurationProvider {
 
 	@Override
 	public ConfigurationSettingsSerializer getConfigurationSettingsSerializer() {
+		if (yamlConfiguration == null) yamlConfiguration = newYamlConfiguration();
 		yamlConfiguration.yamlOptions.setIndent(yamlConfiguration.options().indent());
 		yamlConfiguration.yamlOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
 		yamlConfiguration.yamlRepresenter.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);

@@ -53,8 +53,8 @@ jobs:
       - name: "Make gradlew executable"
         run: chmod +x ./gradlew
 
-      - name: "Build shadow jar"
-        run: ./gradlew clean shadowJar --no-daemon
+      - name: "Run tests and build shadow jar"
+        run: ./gradlew clean test shadowJar --no-daemon
 
       - name: "Find built jar"
         id: "jar"

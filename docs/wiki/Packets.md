@@ -64,29 +64,51 @@ public final class InteractionListener extends PacketListenerAbstract {
 
 `PacketEventsHook.sendPacket(player, packet)` делегирует native `PacketWrapper<?>` в PlayerManager PacketEvents. Исключение не подавляется. Отправка ставит данные в сетевой канал и не является подтверждением получения клиентом.
 
-Для client-side изменения блока:
+Метод `showGold` показывает одному игроку золотой блок по заданным координатам. Блок в мире остаётся прежним.
 
 ```java
-WrappedBlockState block = SpigotConversionUtil.fromBukkitBlockData(Material.GOLD_BLOCK.createBlockData());
-WrapperPlayServerBlockChange packet = new WrapperPlayServerBlockChange(
-	new Vector3i(location.getBlockX(), location.getBlockY(), location.getBlockZ()),
-	block.getGlobalId()
-);
-PacketEventsHook.sendPacket(player, packet);
-```
+import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState;
+import com.github.retrooper.packetevents.util.Vector3i;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBlockChange;
+import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import net.dehasher.hlib.hook.PacketEventsHook;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
 
-Классы wrappers импортируются из `com.github.retrooper.packetevents.wrapper.play.server`, `Vector3i` - из `com.github.retrooper.packetevents.util`, `WrappedBlockState` - из `com.github.retrooper.packetevents.protocol.world.states`, `SpigotConversionUtil` - из `io.github.retrooper.packetevents.util`. Настоящий мир при отправке такого пакета не меняется.
+public final class BlockPreview {
+	public static void showGold(Player player, Location location) {
+		WrappedBlockState block = SpigotConversionUtil.fromBukkitBlockData(Material.GOLD_BLOCK.createBlockData());
+		Vector3i position = new Vector3i(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+		PacketEventsHook.sendPacket(player, new WrapperPlayServerBlockChange(position, block.getGlobalId()));
+	}
+}
+```
 
 ## Fake armor stand
 
+Сохраните пакет, который возвращает `StandPreview.show(player, location, item)`. Он понадобится для удаления стойки.
+
 ```java
-WrapperPlayServerSpawnEntity spawn = PacketEventsHook.ArmorStand.create(location);
-PacketEventsHook.sendPacket(player, spawn);
-PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.setup(spawn, true, true, "<yellow>Текст"));
-PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.equip(spawn, EquipmentSlot.HELMET, item));
+import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import net.dehasher.hlib.hook.PacketEventsHook;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+public final class StandPreview {
+	public static WrapperPlayServerSpawnEntity show(Player player, Location location, ItemStack item) {
+		WrapperPlayServerSpawnEntity spawn = PacketEventsHook.ArmorStand.create(location);
+		PacketEventsHook.sendPacket(player, spawn);
+		PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.setup(spawn, true, true, "<yellow>Текст"));
+		PacketEventsHook.sendPacket(player, PacketEventsHook.ArmorStand.equip(spawn, EquipmentSlot.HELMET, item));
+		return spawn;
+	}
+}
 ```
 
-`EquipmentSlot` принадлежит `com.github.retrooper.packetevents.protocol.player`. `equip` принимает Bukkit `ItemStack` и преобразует его через официальный SpigotConversionUtil. Metadata использует типизированные `EntityData<?>`, включая `OPTIONAL_ADV_COMPONENT` для имени. `create` и `setup` возвращают native wrappers и ничего не отправляют самостоятельно.
+`equip` принимает Bukkit `ItemStack` и преобразует его через официальный SpigotConversionUtil. Metadata использует типизированные `EntityData<?>`, включая `OPTIONAL_ADV_COMPONENT` для имени. `create` и `setup` возвращают native wrappers и ничего не отправляют самостоятельно.
 
 Удаление: `PacketEventsHook.ArmorStand.remove(player, spawn)`. Вызов с `null` вместо игрока рассылает destroy всем online players. Entity id сохраняет прежний диапазон `short`; коллизии с реальными или другими fake-сущностями возможны. Владелец визуального объекта хранит id и выполняет удаление при завершении анимации.
 
