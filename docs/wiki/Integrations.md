@@ -32,24 +32,24 @@ HLib сохраняет PacketEvents необязательным в своём 
 
 ## Каталог hook-классов
 
-| Hook                 | Требуемый плагин/API                                                        | Основные возможности                                      | Важное ограничение                                                                   |
-|----------------------|-----------------------------------------------------------------------------|-----------------------------------------------------------|--------------------------------------------------------------------------------------|
-| `BotSentryHook`      | BotSentry                                                                   | async добавление IP в whitelist                           | IP не валидируется, completion не возвращается                                       |
-| `ChunkyBorderHook`   | ChunkyBorder                                                                | border center и size                                      | синхронно читает `borders.json`; rectangular border не поддержан                     |
-| `CMIHook`            | CMI и CMILib                                                                | user, vanish, god, speed, jail, metadata                  | большинство изменений не переключает поток автоматически                             |
-| `EmoteCraftHook`     | Emotecraft; транспорт определяется установленной версией стороннего плагина | play/stop emote, client detection                         | `reload` ожидает отсутствующие ресурсы и может удалить старые JSON                   |
-| `LibsDisguisesHook`  | LibsDisguises                                                               | состояние и снятие disguise                               | сначала проверяйте `isDisguised`                                                     |
-| `LuckPermsHook`      | LuckPerms                                                                   | permissions, expiry, prefix/suffix, groups                | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes             |
-| `NexoHook`           | Nexo                                                                        | custom item, model, permission и item config              | config перечитывается с диска; Paper manifest HLib не объявляет Nexo                 |
-| `PlaceholderAPIHook` | PlaceholderAPI, опционально                                                 | замена placeholders в строке или списке                   | без плагина возвращает вход без изменений                                            |
-| `PlasmoVoiceHook`    | Plasmo Voice, опционально                                                   | проверка голосового соединения, permission-константа      | принимает уже инициализированный серверный API; не проверяет громкость и mute        |
-| `PacketEventsHook`   | PacketEvents                                                                | listeners с владельцем, fake armor stand, нативные пакеты | low-level и version-sensitive; см. [Пакеты](Packets)                                 |
-| `SparkHook`          | spark                                                                       | CPU, TPS и MSPT                                           | TPS и MSPT доступны только на Bukkit. Значение `-1` означает, что метрика недоступна |
-| `TABHook`            | TAB; для reset также LuckPerms                                              | tab/tag prefix и suffix                                   | изменения планируются sync; `null` reset требует LuckPerms                           |
-| `UltimateTimberHook` | UltimateTimber                                                              | проверка falling block animation                          | только Bukkit entity state                                                           |
-| `VaultHook`          | Vault и economy provider                                                    | доступ к `Economy`                                        | provider захватывается один раз при загрузке класса                                  |
-| `WorldEditHook`      | WorldEdit/FAWE                                                              | selection и vertical expand                               | `expandVert` подавляет ошибки                                                        |
-| `WorldGuardHook`     | WorldGuard                                                                  | regions, flags, build, owner/member, bypass               | часть методов не проверяет отсутствующий RegionManager                               |
+| Hook                 | Требуемый плагин/API                          | Основные возможности                                      | Важное ограничение                                                                   |
+|----------------------|-----------------------------------------------|-----------------------------------------------------------|--------------------------------------------------------------------------------------|
+| `BotSentryHook`      | BotSentry                                     | async добавление IP в whitelist                           | IP не валидируется, completion не возвращается                                       |
+| `ChunkyBorderHook`   | ChunkyBorder                                  | border center и size                                      | синхронно читает `borders.json`; rectangular border не поддержан                     |
+| `CMIHook`            | CMI и CMILib                                  | user, vanish, god, speed, jail, metadata                  | большинство изменений не переключает поток автоматически                             |
+| `EmoteCraftHook`     | Emotecraft для Paper из `libs/emotecraft.jar` | Поиск, запуск, остановка и загрузка эмоций                | `reload(plugin)` синхронно читает ресурсы переданного плагина                        |
+| `LibsDisguisesHook`  | LibsDisguises                                 | состояние и снятие disguise                               | сначала проверяйте `isDisguised`                                                     |
+| `LuckPermsHook`      | LuckPerms                                     | permissions, expiry, prefix/suffix, groups                | sync lookup блокирует; setPrefix/setSuffix удаляет все старые meta nodes             |
+| `NexoHook`           | Nexo                                          | custom item, model, permission и item config              | config перечитывается с диска; Paper manifest HLib не объявляет Nexo                 |
+| `PlaceholderAPIHook` | PlaceholderAPI, опционально                   | замена placeholders в строке или списке                   | без плагина возвращает вход без изменений                                            |
+| `PlasmoVoiceHook`    | Plasmo Voice, опционально                     | проверка голосового соединения, permission-константа      | принимает уже инициализированный серверный API; не проверяет громкость и mute        |
+| `PacketEventsHook`   | PacketEvents                                  | listeners с владельцем, fake armor stand, нативные пакеты | low-level и version-sensitive; см. [Пакеты](Packets)                                 |
+| `SparkHook`          | spark                                         | CPU, TPS и MSPT                                           | TPS и MSPT доступны только на Bukkit. Значение `-1` означает, что метрика недоступна |
+| `TABHook`            | TAB; для reset также LuckPerms                | tab/tag prefix и suffix                                   | изменения планируются sync; `null` reset требует LuckPerms                           |
+| `UltimateTimberHook` | UltimateTimber                                | проверка falling block animation                          | только Bukkit entity state                                                           |
+| `VaultHook`          | Vault и economy provider                      | доступ к `Economy`                                        | provider захватывается один раз при загрузке класса                                  |
+| `WorldEditHook`      | WorldEdit/FAWE                                | selection и vertical expand                               | `expandVert` подавляет ошибки                                                        |
+| `WorldGuardHook`     | WorldGuard                                    | regions, flags, build, owner/member, bypass               | часть методов не проверяет отсутствующий RegionManager                               |
 
 ## Версии API в сборке
 
@@ -68,6 +68,16 @@ HLib сохраняет PacketEvents необязательным в своём 
 | spark          | `{{dependency_version_spark}}`          |
 
 Часть API подключена из локальных JAR в `libs`; у таких зависимостей нет отдельного параметра версии в `gradle.properties`.
+
+## Emotecraft
+
+`EmoteCraftHook` работает с Paper-форком Emotecraft из `libs/emotecraft.jar`. Плагин устанавливается на сервер отдельно. В `getEmote(String)` и перегрузках `playEmote` используется `com.zigythebird.playeranimcore.animation.Animation`. Потребителям, работавшим с `KeyframeAnimation`, нужно обновить тип и пересобрать код.
+
+- `EmoteCraftHook.reload(plugin)` проверяет ресурсы `emotes/<ИМЯ>.json` для `PISS`, `KISS`, `CRY`, `VOMIT`, `RF` и `RV` в JAR переданного плагина. Файл в каталоге из настроек Emotecraft заменяется только после успешного чтения ресурса загрузчиком Emotecraft. Если ресурс отсутствует или не содержит читаемой анимации, прежний файл сохраняется.
+- `EmoteCraftHook.reload()` перечитывает каталог без копирования ресурсов. Оба варианта синхронно обновляют реестр и сообщают клиентам об удалённых публичных эмоциях. Выполняйте перезагрузку при обновлении ресурсов.
+- `EmoteCraftHook.getEmote("KISS")` ищет по имени в текущем реестре публичных и скрытых анимаций без учёта регистра. При отсутствии эмоции или выключенном плагине результат равен `null`.
+- `EmoteCraftHook.playEmote(player, EmoteCraftHook.Emotes.KISS)` принудительно запускает эмоцию. Передайте `false` третьим аргументом, чтобы игрок мог остановить её сам. Неизвестная эмоция не прерывает текущую. Для явной остановки вызовите `EmoteCraftHook.stopEmote(player)`.
+- `EmoteCraftHook.isEmotePlayed(player)` проверяет состояние на сервере. `EmoteCraftHook.isEmotecraftPlayer(player)` проверяет подписку подключённого игрока на канал `emotecraft:emote`.
 
 ## Plasmo Voice
 

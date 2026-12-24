@@ -98,7 +98,7 @@ dependencies {
     compileOnly(files("libs/UltimateTimber.jar"))
     compileOnly(files("libs/CMILib.jar"))
     compileOnly(files("libs/TAB.jar"))
-    compileOnly(files("libs/emotecraft.jar"))
+	platformApi(files("libs/emotecraft.jar"))
 	compileOnly("com.github.retrooper:packetevents-spigot:${providers.gradleProperty("dependency_version_packetevents").get()}")
 
     // Это слитые платные плагины с сайтов по типу black-minecraft.
